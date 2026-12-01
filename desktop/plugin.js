@@ -28,6 +28,7 @@ const MIND_LAYOUTS = ['both', 'right', 'free']
 const STICKY_LIMIT = 80
 const STICKY_W = 152
 const STICKY_H = 94
+const STICKY_SIZES = { small: [132, 94], medium: [178, 120], large: [238, 164] }
 const STICKY_MIME = 'application/x-branchwork-sticky'
 const STICKY_COLORS = {
   yellow: 'hsl(47 94% 80%)', red: 'hsl(5 81% 84%)', blue: 'hsl(207 88% 85%)',
@@ -548,7 +549,13 @@ const MESSAGES = {
     "openCommand": "Open Branchwork mind maps",
     "strings.untitledBoard": "Untitled mind map",
     "boardChat.input": "Ask Hermes about your map",
-    "branchwork.library": "Maps",
+    "branchwork.library": "Map library",
+    'branchwork.savedMaps': 'Saved in Branchwork',
+    'branchwork.olderMaps': 'From earlier boards',
+    'branchwork.copyMap': 'Copy and open',
+    'branchwork.currentMap': 'Current map',
+    'branchwork.renameMap': 'Rename map',
+    'branchwork.chat': 'Chat',
     'view.layout': 'Layout',
     'view.both': 'Both sides',
     'view.right': 'To the right',
@@ -565,6 +572,8 @@ const MESSAGES = {
     'sticky.green': 'Green', 'sticky.purple': 'Purple', 'sticky.orange': 'Orange',
     'sticky.text': 'Note text', 'sticky.attached': 'Attached to card',
     'sticky.detach': 'Detach note', 'sticky.delete': 'Delete note', 'sticky.limit': 'The map has reached its sticky-note limit.',
+    'sticky.settings': 'Sticky note settings', 'sticky.colors': 'Paper color', 'sticky.size': 'Size',
+    'sticky.small': 'Small', 'sticky.medium': 'Medium', 'sticky.large': 'Large', 'sticky.resize': 'Resize note',
     'assistant.context': 'In context', 'assistant.wholeMap': 'Whole map',
     'assistant.hello': 'What shall we work on?',
     'assistant.intro': 'Ask about the map, develop an idea, or check a branch for gaps.',
@@ -966,7 +975,7 @@ const MESSAGES = {
     'boardChat.noAnswer': 'Гермес не вернул ответ.',
     'boardChat.model': 'Модель доски',
     'boardChat.useDefault': 'Из настроек Гермеса',
-    'boardChat.history': 'Диалог',
+    'boardChat.history': 'История',
     'boardChat.linkedDraft': 'Черновик в связанный чат',
     'boardChat.draftHint': 'Откроет связанный чат с черновиком сообщения',
     'boardChat.returnToPlan': 'Составить план',
@@ -1196,7 +1205,7 @@ const MESSAGES = {
     "strings.boardLibrary": "Доски",
     "strings.boardSearch": "Поиск по доске, карте, проекту или чату",
     "strings.boardCurrentProject": "Текущий проект",
-    "strings.boardNoResults": "Доски по этому запросу не найдены.",
+    "strings.boardNoResults": "Подходящих карт нет.",
     "strings.openMindBoard": "Открыть интеллект-карту",
     "strings.scopeHome": "Доски без проекта",
     "strings.scopeUnknown": "Текущий проект",
@@ -1337,7 +1346,13 @@ const MESSAGES = {
     "openCommand": "Открыть интеллект-карты «Ветви»",
     "strings.untitledBoard": "Интеллект-карта без названия",
     "boardChat.input": "Спроси Гермеса о карте",
-    "branchwork.library": "Карты",
+    "branchwork.library": "Список карт",
+    'branchwork.savedMaps': 'Сохранённые в «Ветвях»',
+    'branchwork.olderMaps': 'Из прежних досок',
+    'branchwork.copyMap': 'Скопировать и открыть',
+    'branchwork.currentMap': 'Текущая карта',
+    'branchwork.renameMap': 'Переименовать карту',
+    'branchwork.chat': 'Чат',
     'view.layout': 'Раскладка',
     'view.both': 'По обе стороны',
     'view.right': 'Только направо',
@@ -1354,6 +1369,8 @@ const MESSAGES = {
     'sticky.green': 'Зелёный', 'sticky.purple': 'Фиолетовый', 'sticky.orange': 'Оранжевый',
     'sticky.text': 'Текст стикера', 'sticky.attached': 'Прикреплён к карточке',
     'sticky.detach': 'Открепить стикер', 'sticky.delete': 'Удалить стикер', 'sticky.limit': 'Достигнут лимит стикеров на карте.',
+    'sticky.settings': 'Настройки стикера', 'sticky.colors': 'Цвет бумаги', 'sticky.size': 'Размер',
+    'sticky.small': 'Маленький', 'sticky.medium': 'Средний', 'sticky.large': 'Большой', 'sticky.resize': 'Изменить размер стикера',
     'assistant.context': 'В контексте', 'assistant.wholeMap': 'Вся карта',
     'assistant.hello': 'Над чем поработаем?',
     'assistant.intro': 'Спроси про карту, разверни идею или проверь, чего не хватает в ветке.',
@@ -1971,12 +1988,17 @@ function restoreMindMap(value, fallbackTitle) {
     layout: MIND_LAYOUTS.includes(value.layout) ? value.layout : 'both', stickies: restoreStickies(value.stickies, depths), ...(work ? { work } : {}) }
 }
 
+function stickySize(w, h) {
+  return { w: Number.isFinite(w) ? clamp(Math.round(w), STICKY_SIZES.small[0], 420) : STICKY_W,
+    h: Number.isFinite(h) ? clamp(Math.round(h), STICKY_SIZES.small[1], 340) : STICKY_H }
+}
+
 function restoreStickies(values, ids) {
   const seen = new Set()
   return (Array.isArray(values) ? values : []).slice(0, STICKY_LIMIT).flatMap(note => {
     if (typeof note?.id !== 'string' || seen.has(note.id) || !Number.isFinite(note.x) || !Number.isFinite(note.y)) return []
     seen.add(note.id)
-    return [{ id: note.id, x: clamp(note.x, -8000, 8000), y: clamp(note.y, -8000, 8000),
+    return [{ id: note.id, x: clamp(note.x, -8000, 8000), y: clamp(note.y, -8000, 8000), ...stickySize(note.w, note.h),
       tone: Object.hasOwn(STICKY_COLORS, note.tone) ? note.tone : 'yellow', text: typeof note.text === 'string' ? note.text.slice(0, 500) : '',
       nodeId: ids.has(note.nodeId) ? note.nodeId : null }]
   })
@@ -2231,12 +2253,13 @@ function mindLayout(map, drag = null) {
     if (!attached.has(note.nodeId)) attached.set(note.nodeId, [])
     attached.get(note.nodeId).push(note)
   }
-  const pointFor = (node, depth, side) => ({ ...node, x: 72 + depth * 250 * side, side,
+  const column = Math.max(250, ...stickies.filter(note => note.nodeId).map(note => (note.w || STICKY_W) + 35))
+  const pointFor = (node, depth, side) => ({ ...node, x: 72 + depth * column * side, side,
     childCount: children.get(node.id)?.length || 0, collapsed: collapsed.has(node.id), depth, h: mindCardHeight(node) })
   const root = pointFor(map.nodes[0], 0, 0)
   const positions = [root]
   const links = []
-  const stickyFoot = point => (attached.get(point.id)?.length || 0) * (STICKY_H + 8)
+  const stickyFoot = point => (attached.get(point.id) || []).reduce((total, note) => total + (note.h || STICKY_H) + 8, 0)
   const groups = [{ side: -1, bottom: 8, nodes: [] }, { side: 1, bottom: 8, nodes: [] }]
   const place = (node, depth, group) => {
     const branch = children.get(node.id) || []
@@ -2283,7 +2306,11 @@ function mindLayout(map, drag = null) {
   }
   const visibleNotes = stickies.filter(note => !note.nodeId)
   for (const point of positions) {
-    (attached.get(point.id) || []).forEach((note, index) => visibleNotes.push({ ...note, x: point.x + 12, y: point.y + point.h / 2 + 22 + index * (STICKY_H + 8) }))
+    let y = point.y + point.h / 2 + 22
+    for (const note of attached.get(point.id) || []) {
+      visibleNotes.push({ ...note, x: point.x + 12, y })
+      y += (note.h || STICKY_H) + 8
+    }
   }
   const left = Math.min(0, ...positions.map(point => point.x - 65), ...visibleNotes.map(note => note.x - 18))
   const top = Math.min(0, ...positions.map(point => point.y - point.h / 2 - 8), ...visibleNotes.map(note => note.y - 16))
@@ -2293,9 +2320,9 @@ function mindLayout(map, drag = null) {
   }
   return {
     positions, links, offsetX: -left, offsetY: -top,
-    stickies: visibleNotes.map(note => ({ ...note, x: note.x - left, y: note.y - top })),
-    width: Math.max(284, ...positions.map(point => point.x + 252), ...visibleNotes.map(note => note.x - left + STICKY_W + 18)),
-    height: Math.max(...positions.map(point => point.y + point.h / 2 + 22), ...visibleNotes.map(note => note.y - top + STICKY_H + 18))
+    stickies: visibleNotes.map(note => ({ ...note, ...stickySize(note.w, note.h), x: note.x - left, y: note.y - top })),
+    width: Math.max(284, ...positions.map(point => point.x + 252), ...visibleNotes.map(note => note.x - left + (note.w || STICKY_W) + 18)),
+    height: Math.max(...positions.map(point => point.y + point.h / 2 + 22), ...visibleNotes.map(note => note.y - top + (note.h || STICKY_H) + 18))
   }
 }
 
@@ -2487,9 +2514,7 @@ function renameBoard(name) {
   if (value) {
     const board = $board.get()
     const map = board.mindMap
-    const mindMap = map?.nodes.find(node => node.id === MIND_ROOT)?.title === board.name
-      ? { ...map, nodes: map.nodes.map(node => node.id === MIND_ROOT ? { ...node, title: value } : node) }
-      : map
+    const mindMap = { ...map, nodes: map.nodes.map(node => node.id === MIND_ROOT ? { ...node, title: value } : node) }
     setBoard({ ...board, name: value, mindMap })
   }
 }
@@ -3044,16 +3069,17 @@ function visibleBoardRows(boards, state = $projectScope.get()) {
   }).sort((left, right) => (right.updatedAt || 0) - (left.updatedAt || 0))
 }
 
+function matchesLibrary(search, ...labels) {
+  const haystack = labels.filter(Boolean).join(' ').toLowerCase()
+  return search.toLowerCase().trim().split(/\s+/).every(word => haystack.includes(word))
+}
+
 function boardLibraryRows(boards, state, search = '', projectOnly = false) {
-  const words = search.toLowerCase().trim().split(/\s+/).filter(Boolean)
   return visibleBoardRows(boards, projectOnly ? state : { ...state, selected: ALL_PROJECTS }).map(meta => {
     if (Object.hasOwn(meta, 'mode')) return meta
     const saved = meta.id === $board.get().id ? $board.get() : restoreBoard(storage?.get(boardKey(meta.id), null), meta.id)
     return saved ? boardMeta(saved) : meta
-  }).filter(meta => {
-    const haystack = [meta.name, meta.mapTitle, meta.chatTitle, meta.scope?.name].filter(Boolean).join(' ').toLowerCase()
-    return words.every(word => haystack.includes(word))
-  })
+  }).filter(meta => matchesLibrary(search, meta.name, meta.mapTitle, meta.chatTitle, meta.scope?.name))
 }
 
 function isBoardLibrarySelection(board, selection = $boardLibrarySelection.get(), owner = backendKey(), raw = sidebarProjectId()) {
@@ -3581,6 +3607,8 @@ const CSS = `
 .bw-mark { display: grid; width: 30px; height: 30px; place-content: center; color: var(--bw-accent-text); background: var(--bw-soft); border: 1px solid var(--bw-edge); border-radius: 8px; }
 .bw-header-button, .bw-icon-button, .bw-map-title { display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 1px solid transparent; border-radius: 8px; min-height: 32px; color: var(--ui-text-primary); cursor: pointer; font: 550 12px var(--font-sans, system-ui); padding: 4px 8px; }
 .bw-header-button:hover, .bw-header-button[aria-expanded="true"], .bw-icon-button:hover, .bw-chat-toggle[aria-pressed="true"] { background: var(--bw-soft); border-color: var(--bw-edge); }
+.bw-map-library-trigger { gap: 5px; background: var(--bw-soft); border-color: var(--bw-edge); white-space: nowrap; }
+.bw-map-library-trigger svg { width: 14px; height: 14px; color: var(--bw-accent-text); }
 .bw-map-title { min-width: 0; display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 720; font-size: 15px; text-align: left; }
 .bw-map-title:hover { text-decoration: underline; text-underline-offset: 4px; }
 .bw-title-form { min-width: 0; }
@@ -3590,15 +3618,18 @@ const CSS = `
 .bw-header-actions { flex-shrink: 0; }
 .bw-icon-button { width: 30px; padding: 0; }
 .bw-gallery, .bw-project-menu { top: calc(100% + 5px); font-size: 12px; max-height: min(60vh, 480px); overflow: auto; }
-.bw-gallery { left: 12px; width: min(360px, calc(100% - 24px)); }
+.bw-gallery { left: 12px; width: min(426px, calc(100% - 24px)); }
 .bw-project-menu { right: 12px; max-width: calc(100% - 24px); }
 .bw-gallery p, .bw-project-menu p { margin: 5px 8px 9px; color: var(--ui-text-secondary); }
 .bw-library-actions { display: flex; border-bottom: 1px solid var(--bw-edge); margin-bottom: 4px; }
 .bw-library-actions button:first-child { color: var(--bw-accent-text); font-weight: 700; }
+.bw-gallery h3 { margin: 10px 8px 3px; font-size: 11px; font-weight: 650; color: var(--ui-text-secondary); }
 .bw-gallery button.bw-library-map { height: auto; min-height: 40px; padding: 6px 8px; }
-.bw-library-map > span { min-width: 0; }
+.bw-gallery button.bw-library-map[aria-current="true"] { background: var(--bw-soft); }
+.bw-library-map > span { flex: 1; min-width: 0; }
 .bw-library-map strong, .bw-library-map small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .bw-library-map small { margin-top: 3px; color: var(--ui-text-secondary); }
+.bw-library-map .bw-library-current { flex-shrink: 0; margin: 0; color: var(--bw-accent-text); }
 .bw-workspace { position: relative; display: flex; flex: 1; min-height: 0; }
 .bw-workspace > .brw-mind { flex: 1; min-width: 0; }
 .bw-app .brw-mind-scroll { --bw-grid: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); margin-left: 148px; width: auto; background-color: var(--bw-surface); background-image: linear-gradient(var(--bw-grid) 1px, transparent 1px), linear-gradient(90deg, var(--bw-grid) 1px, transparent 1px); background-size: 32px 32px; background-position: -1px -1px; }
@@ -3636,14 +3667,27 @@ const CSS = `
 .bw-sticky-palette button { width: 100%; aspect-ratio: 1.65; min-width: 0; padding: 0; border: 1px solid transparent; border-radius: 4px 4px 8px 4px; cursor: pointer; }
 .bw-sticky-palette button[aria-pressed="true"] { outline: 2px solid var(--bw-accent-text); outline-offset: 1px; }
 .bw-sticky-hint { grid-column: 1 / -1; color: var(--ui-text-secondary); font-size: 10px; line-height: 1.35; }
-.bw-sticky-note { position: absolute; z-index: 3; box-sizing: border-box; display: flex; flex-direction: column; width: ${STICKY_W}px; height: ${STICKY_H}px; color: hsl(215 25% 19%); border-radius: 4px 4px 14px 4px; box-shadow: 0 4px 12px hsl(210 50% 8% / .25); overflow: hidden; }
-.bw-sticky-note:focus-within { z-index: 5; outline: 2px solid var(--bw-accent-text); outline-offset: 2px; }
-.bw-sticky-head { display: flex; align-items: center; gap: 2px; height: 23px; padding: 0 4px; }
-.bw-sticky-head button { border: 0; background: none; color: inherit; cursor: pointer; width: 19px; height: 19px; padding: 0; border-radius: 4px; }
+.bw-sticky-note { position: absolute; z-index: 3; box-sizing: border-box; display: flex; flex-direction: column; color: hsl(215 25% 19%); border: 1px solid hsl(215 25% 19% / .13); border-radius: 7px 7px 12px 4px; box-shadow: 0 7px 20px hsl(210 50% 8% / .32); background: linear-gradient(147deg, color-mix(in srgb, var(--bw-paper) 78%, white), var(--bw-paper) 58%, color-mix(in srgb, var(--bw-paper) 93%, hsl(215 25% 19%))); }
+.bw-sticky-note::after { content: ''; pointer-events: none; position: absolute; left: 0; bottom: 0; width: 17px; height: 17px; border-radius: 0 5px 0 4px; background: linear-gradient(45deg, hsl(215 25% 19% / .12), transparent 49%, hsl(0 0% 100% / .28) 51%); }
+.bw-sticky-note:focus-within, .bw-sticky-note[data-settings="true"] { z-index: 5; outline: 2px solid var(--bw-accent-text); outline-offset: 2px; }
+.bw-sticky-head { flex-shrink: 0; display: flex; align-items: center; gap: 3px; height: 27px; padding: 0 5px; border-bottom: 1px solid hsl(215 25% 19% / .12); }
+.bw-sticky-head button { display: grid; place-items: center; border: 0; background: none; color: inherit; cursor: pointer; width: 21px; height: 21px; padding: 0; border-radius: 5px; }
+.bw-sticky-head button svg, .bw-sticky-grip svg { width: 14px; height: 14px; }
 .bw-sticky-head button:hover { background: hsl(215 25% 19% / .12); }
-.bw-sticky-grip { flex: 1; cursor: grab; padding: 0 5px; font-size: 12px; line-height: 20px; touch-action: none; }
+.bw-sticky-grip { display: flex; align-items: center; flex: 1; cursor: grab; padding: 3px 4px; touch-action: none; }
 .bw-sticky-grip:active { cursor: grabbing; }
-.bw-sticky-note textarea { flex: 1; min-height: 0; resize: none; margin: 0 5px 5px; padding: 3px; border: 0; border-radius: 3px; outline: none; background: transparent; color: inherit; font: 570 12px/1.35 var(--font-sans, system-ui); }
+.bw-sticky-note textarea { flex: 1; min-height: 0; resize: none; margin: 2px 6px 9px; padding: 5px 7px 0 3px; border: 0; border-radius: 3px; outline: none; background: transparent; color: inherit; font: 570 13px/1.4 var(--font-sans, system-ui); }
+.bw-sticky-note textarea::placeholder { color: hsl(215 25% 19% / .66); }
+.bw-sticky-resize { position: absolute; bottom: 2px; right: 2px; width: 18px; height: 18px; border: 0; border-radius: 4px; color: hsl(215 25% 19% / .70); background: none; cursor: nwse-resize; touch-action: none; }
+.bw-sticky-resize::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 9px; height: 9px; background: repeating-linear-gradient(135deg, transparent 0 2px, currentColor 2px 3px, transparent 3px 4px); clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.bw-sticky-resize:hover { background: hsl(215 25% 19% / .12); }
+.bw-sticky-settings { top: 28px; left: 4px; width: 180px; min-width: 0; color: var(--ui-text-primary); }
+.bw-sticky-settings strong { display: block; margin: 4px 5px 5px; font-size: 11px; }
+.bw-sticky-colors { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0 5px 9px; }
+.bw-sticky-settings .bw-sticky-colors button { height: 19px; padding: 0; border-radius: 5px; }
+.bw-sticky-settings button[aria-pressed="true"] { outline: 1px solid var(--bw-accent-text); outline-offset: 1px; }
+.bw-sticky-sizes { display: grid; gap: 2px; }
+.bw-sticky-settings .bw-sticky-sizes button { height: 24px; font-size: 11px; }
 .bw-app .brw-mind-relation-path { stroke-dasharray: 4 5; stroke-linecap: round; }
 .bw-assistant { flex: 0 0 clamp(235px, 30%, 363px); min-width: 0; display: flex; border-left: 1px solid var(--bw-edge); background: var(--bw-surface); }
 .bw-assistant[hidden] { display: none; }
@@ -4384,16 +4428,40 @@ function MindRelations({ board, layout, selected, highlight, focusNodes, onEdit 
   ] })
 }
 
-function StickyNote({ note, editing, muted, motion, onChange, onDetach, onRemove }) {
+function StickyNote({ note, editing, muted, motion, settings, onSettings, onChange, onStyle, onDetach, onRemove }) {
   const t = usePluginI18n('branchwork')
+  const menuRef = useRef(null)
+  useEffect(() => { if (settings) menuRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }) }, [settings])
   return jsxs('article', { className: 'bw-sticky-note', 'aria-label': t('sticky.' + note.tone), 'data-muted': muted, 'data-sticky-note': note.id,
-    style: { left: note.x + (motion?.dx || 0), top: note.y + (motion?.dy || 0), background: STICKY_COLORS[note.tone] }, children: [
+    'data-settings': settings, style: { left: note.x + (motion?.dx || 0), top: note.y + (motion?.dy || 0),
+      width: motion?.w || note.w, height: motion?.h || note.h, '--bw-paper': STICKY_COLORS[note.tone] }, children: [
       jsxs('div', { className: 'bw-sticky-head', children: [
-        jsx('span', { 'data-sticky-drag': note.id, className: 'bw-sticky-grip', title: t(note.nodeId ? 'sticky.attached' : 'sticky.tool'), children: note.nodeId ? '●' : '⠿' }),
+        jsx('span', { 'data-sticky-drag': note.id, className: 'bw-sticky-grip', title: t(note.nodeId ? 'sticky.attached' : 'sticky.tool'),
+          children: jsx(BranchIcon, { name: note.nodeId ? 'links' : 'sticky' }) }),
+        jsx('button', { type: 'button', 'data-menu-trigger': true, 'aria-expanded': settings, title: t('sticky.settings'), 'aria-label': t('sticky.settings'), onClick: onSettings, children: jsx(BranchIcon, { name: 'tune' }) }),
         note.nodeId ? jsx('button', { type: 'button', title: t('sticky.detach'), 'aria-label': t('sticky.detach'), onClick: onDetach, children: '↗' }) : null,
         jsx('button', { type: 'button', title: t('sticky.delete'), 'aria-label': t('sticky.delete'), onClick: onRemove, children: '×' })
       ] }),
-      jsx('textarea', { autoFocus: editing, 'aria-label': t('sticky.text'), placeholder: t('sticky.text'), maxLength: 500, value: note.text, onChange: event => onChange(event.target.value) })
+      jsx('textarea', { autoFocus: editing, 'aria-label': t('sticky.text'), placeholder: t('sticky.text'), maxLength: 500, value: note.text, onChange: event => onChange(event.target.value) }),
+      jsx('button', { type: 'button', className: 'bw-sticky-resize', 'data-sticky-resize': note.id, title: t('sticky.resize'), 'aria-label': t('sticky.resize'),
+        onKeyDown: event => {
+          const direction = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[event.key]
+          if (!direction) return
+          event.preventDefault()
+          event.stopPropagation()
+          onStyle(stickySize(note.w + direction[0] * 12, note.h + direction[1] * 12))
+        }
+      }),
+      settings ? jsxs('div', { className: 'brw-menu bw-sticky-settings', ref: menuRef, role: 'group', 'aria-label': t('sticky.settings'), children: [
+        jsx('strong', { children: t('sticky.colors') }),
+        jsx('div', { className: 'bw-sticky-colors', children: Object.entries(STICKY_COLORS).map(([tone, color]) => jsx('button', {
+          type: 'button', title: t('sticky.' + tone), 'aria-label': t('sticky.' + tone), 'aria-pressed': tone === note.tone, style: { background: color }, onClick: () => onStyle({ tone })
+        }, tone)) }),
+        jsx('strong', { children: t('sticky.size') }),
+        jsx('div', { className: 'bw-sticky-sizes', children: Object.entries(STICKY_SIZES).map(([size, [w, h]]) => jsx('button', {
+          type: 'button', 'aria-pressed': note.w === w && note.h === h, onClick: () => onStyle({ w, h }), children: t('sticky.' + size)
+        }, size)) })
+      ] }) : null
     ] })
 }
 
@@ -4418,6 +4486,7 @@ function MindMap({ board, onAsk, imageSignal }) {
   const [focusId, setFocusId] = useState(null)
   const [stickyColor, setStickyColor] = useState('yellow')
   const [editingSticky, setEditingSticky] = useState(null)
+  const [stickySettings, setStickySettings] = useState(null)
   const [movingSticky, setMovingSticky] = useState(null)
   const [stickyTarget, setStickyTarget] = useState(null)
   const [fitPending, setFitPending] = useState(false)
@@ -4453,6 +4522,7 @@ function MindMap({ board, onAsk, imageSignal }) {
   const connected = new Set((map.relations || []).filter(row => row.from === selected.id || row.to === selected.id || (highlight?.boardId === board.id && highlight.links.includes(mindRelationKey(row))))
     .flatMap(row => [row.from, row.to]))
   useOutside(Boolean(cardMenu), () => setCardMenu(null))
+  useOutside(Boolean(stickySettings), () => setStickySettings(null))
 
   useEffect(() => {
     if (!selection.length) selectedElement.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -4475,7 +4545,7 @@ function MindMap({ board, onAsk, imageSignal }) {
 
   const placeSticky = (point, nodeId, tone = stickyColor) => {
     if (stickies.length >= STICKY_LIMIT) return setError(t('sticky.limit'))
-    const note = { id: uid('s'), nodeId, tone, text: '',
+    const note = { id: uid('s'), nodeId, tone, text: '', ...stickySize(...STICKY_SIZES.medium),
       x: clamp(point.x - layout.offsetX, -8000, 8000), y: clamp(point.y - layout.offsetY, -8000, 8000) }
     saveMindMap(board.id, { ...map, stickies: [...stickies, note] })
     setEditingSticky(note.id)
@@ -4485,19 +4555,20 @@ function MindMap({ board, onAsk, imageSignal }) {
     if (event.button !== 0 && event.button !== 1) return
     if (event.target.closest?.('[data-mind-relation]')) return
     const sticky = event.target.closest?.('[data-sticky-note]')
-    const stickyId = event.button === 0 && event.target.closest?.('[data-sticky-drag]')?.dataset.stickyDrag
+    const resizeId = event.button === 0 && event.target.closest?.('[data-sticky-resize]')?.dataset.stickyResize
+    const stickyId = resizeId || (event.button === 0 && event.target.closest?.('[data-sticky-drag]')?.dataset.stickyDrag)
     if (sticky && !stickyId && event.button === 0) return
     const element = event.target.closest?.('button')
     const id = tool === 'select' && event.button === 0 ? element?.dataset.mindNode : null
-    if (!id && element && tool === 'select' && event.button === 0) return
+    if (!id && !stickyId && element && tool === 'select' && event.button === 0) return
     if (tool === 'select' && event.button === 0 && event.target.closest?.('[data-mind-ink]')) return
-    const kind = stickyId ? 'sticky-drag' : event.button === 1 || tool === 'move' ? 'pan' : ['pen', 'lasso', 'sticky'].includes(tool) ? tool : id ? 'branch' : 'pan'
+    const kind = resizeId ? 'sticky-resize' : stickyId ? 'sticky-drag' : event.button === 1 || tool === 'move' ? 'pan' : ['pen', 'lasso', 'sticky'].includes(tool) ? tool : id ? 'branch' : 'pan'
     const origin = worldPoint(event)
     gesture.current = {
       kind, id, stickyId, ids: id && marked.has(id) ? [...marked] : [id], pointer: event.pointerId, x: event.clientX, y: event.clientY,
-      pan, moved: false, dx: 0, dy: 0, origin, points: [origin]
+      pan, size: resizeId ? layout.stickies.find(note => note.id === resizeId) : null, moved: false, dx: 0, dy: 0, origin, points: [origin]
     }
-    if (event.button === 1 || ['pen', 'lasso', 'sticky', 'sticky-drag'].includes(kind)) event.preventDefault()
+    if (event.button === 1 || ['pen', 'lasso', 'sticky', 'sticky-drag', 'sticky-resize'].includes(kind)) event.preventDefault()
   }
 
   const pointerMove = event => {
@@ -4511,7 +4582,9 @@ function MindMap({ board, onAsk, imageSignal }) {
       move.moved = true
       if (move.kind === 'pan') setPanning(true)
     }
-    if (move.kind === 'sticky-drag') {
+    if (move.kind === 'sticky-resize' && move.size) {
+      setMovingSticky({ id: move.stickyId, ...stickySize(move.size.w + dx / zoom, move.size.h + dy / zoom) })
+    } else if (move.kind === 'sticky-drag') {
       setMovingSticky({ id: move.stickyId, dx: dx / zoom, dy: dy / zoom })
       setStickyTarget(cardUnder(event))
     } else if (move.kind === 'sticky') {
@@ -4547,6 +4620,10 @@ function MindMap({ board, onAsk, imageSignal }) {
       return
     }
     if (!move.moved) return
+    if (move.kind === 'sticky-resize' && move.size) {
+      setSticky(move.stickyId, stickySize(move.size.w + (event.clientX - move.x) / zoom, move.size.h + (event.clientY - move.y) / zoom))
+      return
+    }
     if (move.kind === 'sticky-drag') {
       const note = layout.stickies.find(item => item.id === move.stickyId)
       if (note) setSticky(note.id, { nodeId: cardUnder(event),
@@ -4820,6 +4897,7 @@ function MindMap({ board, onAsk, imageSignal }) {
         setSelection([])
         setTool('select')
         setFocusId(null)
+        setStickySettings(null)
         setError('')
       } else if (!mod && !event.altKey && key === 'p') chooseTool('pen')
       else if (!mod && !event.altKey && key === 'l') chooseTool('lasso')
@@ -5021,7 +5099,8 @@ function MindMap({ board, onAsk, imageSignal }) {
               ]
             }, node.id) }),
             ...layout.stickies.map(note => jsx(StickyNote, { note, editing: editingSticky === note.id, muted: Boolean(focusNodes && !focusNodes.has(note.nodeId)), motion: movingSticky?.id === note.id ? movingSticky : null,
-              onChange: value => setSticky(note.id, { text: value }, { undo: false }),
+              settings: stickySettings === note.id, onSettings: () => setStickySettings(value => value === note.id ? null : note.id),
+              onChange: value => setSticky(note.id, { text: value }, { undo: false }), onStyle: patch => setSticky(note.id, patch),
               onDetach: () => setSticky(note.id, { nodeId: null, x: note.x - layout.offsetX, y: note.y - layout.offsetY }), onRemove: () => setSticky(note.id, null)
             }, note.id))
           ]
@@ -5231,7 +5310,7 @@ function BoardAssistant({ board, visible, focusSignal, onImage }) {
   return jsxs('div', { className: `brw-compose brw-board-dialog${mind && target?.id !== MIND_ROOT ? ' brw-asking' : ''}`, 'aria-label': t('boardChat.title'), 'data-nodrag': true, children: [
     jsxs('header', { className: 'bw-chat-heading', children: [
       jsx('span', { className: 'bw-chat-avatar', children: jsx(BranchIcon, { name: 'brand' }) }),
-      jsx('strong', { children: t('branchwork.assistant') }),
+      jsx('strong', { children: t('branchwork.chat') }),
       jsx('button', { type: 'button', className: 'bw-history', 'aria-expanded': history, onClick: () => setHistory(!history), children: t('boardChat.history') })
     ] }),
     history ? jsxs('div', { className: 'brw-board-messages', ref: list, children: [
@@ -5386,10 +5465,15 @@ function MapHeader({ board, chatOpen, onChat }) {
     }).catch(() => undefined)
     return () => { active = false }
   }, [menu, projects.owner])
-  const open = name => { setError(''); setMenu(previous => previous === name ? null : name) }
+  const open = name => { if (name === 'library' && menu !== 'library') setSearch(''); setError(''); setMenu(previous => previous === name ? null : name) }
   const choose = meta => { close(); openBoardFromLibrary(meta) }
-  const imported = menu === 'import' ? storage?.get(LEGACY_MARKER, {}) || {} : {}
-  const candidates = menu === 'import' ? legacyMaps(projects.owner).filter(entry => !index.boards.some(meta => meta.id === imported[projects.owner + '|' + entry.id])) : []
+  const legacy = useMemo(() => {
+    if (menu !== 'library') return []
+    const imported = storage?.get(LEGACY_MARKER, {}) || {}
+    return legacyMaps(projects.owner).filter(entry => !index.boards.some(meta => meta.id === imported[projects.owner + '|' + entry.id]))
+  }, [menu, projects.owner, index.boards])
+  const savedMaps = menu === 'library' ? boardLibraryRows(index.boards, projects, search) : []
+  const candidates = legacy.filter(entry => matchesLibrary(search, entry.name, entry.map.nodes[0].title, entry.scope?.name, entry.chat?.title))
   const pickProject = async scope => {
     if (moving) return
     setMoving(true)
@@ -5406,13 +5490,16 @@ function MapHeader({ board, chatOpen, onChat }) {
   }
   const toggle = (id, label, active = false) => jsx('button', { 'data-menu-trigger': true, type: 'button', className: 'bw-header-button', 'aria-expanded': active, onClick: () => open(id), children: label })
   const button = (label, action, extra = {}) => jsx('button', { type: 'button', onClick: action, ...extra, children: label })
-  const title = board.name
+  const title = board.mindMap.nodes[0].title || board.name
   const availableProjects = new Map([projectFromId(projects.owner, NO_PROJECT), ...projects.projects, ...discovered].map(scope => [scope.id, scope]))
-  return jsxs('header', { className: 'bw-header', children: [
-    jsxs('div', { className: 'bw-identity', children: [jsx('span', { className: 'bw-mark', 'aria-hidden': true, children: jsx(BranchIcon, { name: 'brand' }) }), toggle('library', t('branchwork.library'), menu === 'library')] }),
+  return jsxs('header', { className: 'bw-header', onKeyDown: event => { if (event.key === 'Escape' && menu) close() }, children: [
+    jsxs('div', { className: 'bw-identity', children: [
+      jsx('span', { className: 'bw-mark', 'aria-hidden': true, children: jsx(BranchIcon, { name: 'brand' }) }),
+      jsxs('button', { 'data-menu-trigger': true, type: 'button', className: 'bw-header-button bw-map-library-trigger', 'aria-expanded': menu === 'library', onClick: () => open('library'), children: [t('branchwork.library'), jsx(BranchIcon, { name: 'chevron' })] })
+    ] }),
     renaming ? jsx('form', { className: 'bw-title-form', onSubmit: event => { event.preventDefault(); renameBoard(new FormData(event.currentTarget).get('name')); setRenaming(false) }, children:
-      jsx('input', { autoFocus: true, 'aria-label': t('strings.renameBoard'), name: 'name', defaultValue: board.name, maxLength: 80, required: true, onKeyDown: event => { if (event.key === 'Escape') setRenaming(false) } })
-    }) : jsx('button', { type: 'button', className: 'bw-map-title', title: t('strings.renameBoard'), onClick: () => { close(); setRenaming(true) }, children: title }),
+      jsx('input', { autoFocus: true, 'aria-label': t('branchwork.renameMap'), name: 'name', defaultValue: title, maxLength: 80, required: true, onKeyDown: event => { if (event.key === 'Escape') setRenaming(false) } })
+    }) : jsx('button', { type: 'button', 'data-menu-trigger': true, className: 'bw-map-title', title: t('branchwork.library'), 'aria-expanded': menu === 'library', onClick: () => open('library'), children: title }),
     jsxs('div', { className: 'bw-header-context', children: [
       jsx('select', { className: 'bw-layout-control', 'aria-label': t('view.layout'), title: t('view.layout'), value: board.mindMap.layout || 'both',
         onChange: event => saveMindMap(board.id, { ...board.mindMap, layout: event.target.value }),
@@ -5423,18 +5510,25 @@ function MapHeader({ board, chatOpen, onChat }) {
     jsxs('div', { className: 'bw-header-actions', children: [
       button(jsx(BranchIcon, { name: 'undo' }), undo, { className: 'bw-icon-button', title: t('strings.undo'), 'aria-label': t('strings.undo') }),
       button(jsx(BranchIcon, { name: 'redo' }), redo, { className: 'bw-icon-button', title: t('strings.redo'), 'aria-label': t('strings.redo') }),
-      button(t('branchwork.assistant'), onChat, { className: 'bw-header-button bw-chat-toggle', 'aria-pressed': chatOpen })
+      button(t('branchwork.chat'), onChat, { className: 'bw-header-button bw-chat-toggle', 'aria-pressed': chatOpen })
     ] }),
-    menu === 'library' ? jsxs('div', { className: 'brw-menu bw-gallery', children: [
+    menu === 'library' ? jsxs('section', { className: 'brw-menu bw-gallery', 'aria-label': t('branchwork.library'), children: [
       jsx('input', { type: 'search', autoFocus: true, className: 'brw-chat-search', 'aria-label': t('strings.boardSearch'), placeholder: t('strings.boardSearch'), value: search, onChange: event => setSearch(event.target.value) }),
-      jsxs('div', { className: 'bw-library-actions', children: [button(t('branchwork.new'), () => { close(); createBoard() }), button(t('branchwork.import'), () => open('import'), { 'data-menu-trigger': true })] }),
-      ...boardLibraryRows(index.boards, projects, search).map(meta => jsx('button', { type: 'button', className: 'bw-library-map', onClick: () => choose(meta), children: jsxs('span', { children: [jsx('strong', { children: meta.mapTitle || meta.name }), jsx('small', { children: [meta.scope?.name, meta.chatTitle].filter(Boolean).join(' · ') })] }) }, meta.id)),
-      boardLibraryRows(index.boards, projects, search).length ? null : jsx('p', { children: t('strings.boardNoResults') })
-    ] }) : null,
-    menu === 'import' ? jsxs('div', { className: 'brw-menu bw-gallery', children: [
-      jsx('p', { children: t('branchwork.importHint') }),
-      ...candidates.map(entry => jsx('button', { type: 'button', disabled: importing, className: 'bw-library-map', onClick: () => void copy(entry), children: jsxs('span', { children: [jsx('strong', { children: entry.map.nodes[0].title }), jsx('small', { children: entry.scope?.name || '' })] }) }, entry.id)),
-      candidates.length ? null : jsx('p', { children: t('branchwork.importEmpty') }),
+      jsxs('div', { className: 'bw-library-actions', children: [
+        button(t('branchwork.new'), () => { close(); createBoard() }),
+        button(t('branchwork.renameMap'), () => { close(); setRenaming(true) })
+      ] }),
+      savedMaps.length ? jsx('h3', { children: t('branchwork.savedMaps') }) : null,
+      ...savedMaps.map(meta => jsxs('button', { type: 'button', className: 'bw-library-map', 'aria-current': meta.id === board.id ? 'true' : undefined, onClick: () => choose(meta), children: [
+        jsxs('span', { children: [jsx('strong', { children: meta.mapTitle || meta.name }), jsx('small', { children: [meta.mapTitle && meta.name !== meta.mapTitle ? meta.name : '', meta.scope?.name, meta.chatTitle].filter(Boolean).join(' · ') })] }),
+        meta.id === board.id ? jsx('small', { className: 'bw-library-current', children: t('branchwork.currentMap') }) : null
+      ] }, meta.id)),
+      candidates.length ? jsx('h3', { children: t('branchwork.olderMaps') }) : null,
+      ...candidates.map(entry => jsxs('button', { type: 'button', disabled: importing, className: 'bw-library-map', onClick: () => void copy(entry), children: [
+        jsxs('span', { children: [jsx('strong', { children: entry.map.nodes[0].title }), jsx('small', { children: [entry.name !== entry.map.nodes[0].title ? entry.name : '', entry.scope?.name, entry.chat?.title].filter(Boolean).join(' · ') })] }),
+        jsx('small', { className: 'bw-library-current', children: t('branchwork.copyMap') })
+      ] }, `legacy-${entry.id}`)),
+      !savedMaps.length && !candidates.length ? jsx('p', { children: t('strings.boardNoResults') }) : null,
       importing ? jsx('p', { role: 'status', children: t('branchwork.copying') }) : null,
       error ? jsx('p', { role: 'alert', children: error }) : null
     ] }) : null,
@@ -5462,6 +5556,7 @@ function BranchIcon({ name }) {
     tune: 'M5 5v14m7-14v14m7-14v14M3 9h4m3 6h4m3-5h4',
     image: 'M4 5h16v14H4zM5 16l5-5 4 4 2-2 3 3M15 8h1',
     sticky: 'M5 4h14v11l-5 5H5zM14 20v-6h5M8 8h8m-8 4h4',
+    chevron: 'm6 9 6 6 6-6',
     focus: 'M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5M9 12h6m-3-3v6',
     pen: 'M4 20h8m-7-4 9-11 4 3-9 11H5zM12 7l4 3',
     lasso: 'M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M9 11l2 5 2-2 3-1z',
@@ -5499,7 +5594,7 @@ function BranchworkPage() {
     jsx(MapHeader, { board, chatOpen, onChat: () => setChatOpen(value => !value) }),
     jsxs('div', { className: 'bw-workspace', children: [
       jsx(MindMap, { board, imageSignal, onAsk: (request, nodeId) => { setChatOpen(true); setFocusSignal({ boardId: board.id, request, nodeId }) } }, board.id),
-      jsx('aside', { className: 'bw-assistant', hidden: !chatOpen, 'aria-label': t('branchwork.assistant'), children: jsx(BoardAssistant, { board, focusSignal, visible: true, onImage: () => setImageSignal({ boardId: board.id }) }, board.id) })
+      jsx('aside', { className: 'bw-assistant', hidden: !chatOpen, 'aria-label': t('branchwork.chat'), children: jsx(BoardAssistant, { board, focusSignal, visible: true, onImage: () => setImageSignal({ boardId: board.id }) }, board.id) })
     ] }),
     jsx(Toast, {})
   ] })

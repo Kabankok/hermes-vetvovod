@@ -12,7 +12,7 @@ function load() {
   }
   const context = { atom, URL, host: { state: { connectionId: atom('local'), profile: atom('work') } } }
   const script = source.replace(/^import .*$/gm, '').replace('export default {', 'globalThis.plugin = {') +
-    '\nglobalThis.maps = { addMindBranches, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply };'
+    '\nglobalThis.maps = { addMindBranches, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply, matchesLibrary };'
   vm.runInNewContext(script, context)
   return context
 }
@@ -106,4 +106,30 @@ test('sticky notes follow cards, remain on removal and are included in discussio
   const prompt = maps.boardChatBrief(input, 'What is missing?', id, [], null, true)
   assert.match(prompt, /Discussion mode is enabled/)
   assert.match(prompt, /"stickies":\[\{"text":"Evidence here"/)
+})
+
+test('sticky note sizes round-trip, stay within bounds, and make room for attached notes', () => {
+  const { maps } = load()
+  const board = maps.mapBoard('Root')
+  const added = maps.addMindBranches(board.mindMap, 'root', ['Target', 'Next'])
+  const target = added.added[0].id
+  const restored = maps.restoreBoard({ ...board, mindMap: { ...added.map, stickies: [
+    { id: 'old', x: 10, y: 10, tone: 'red', nodeId: target },
+    { id: 'large', x: 10, y: 10, tone: 'purple', text: 'Keep', w: 310.4, h: 192, nodeId: target },
+    { id: 'bounded', x: 130, y: 480, w: 800, h: 30 }
+  ] } })
+  const { stickies, positions, width } = maps.mindLayout(restored.mindMap)
+  const [outside, old, large] = stickies
+  assert.deepEqual([old.w, old.h], [152, 94])
+  assert.deepEqual([large.w, large.h, large.tone, large.text], [310, 192, 'purple', 'Keep'])
+  assert.deepEqual([outside.w, outside.h], [420, 94])
+  assert.ok(width >= outside.x + outside.w)
+  const next = positions.find(node => node.title === 'Next')
+  assert.ok(next.y - next.h / 2 > large.y + large.h)
+})
+
+test('map search matches case-insensitive terms spread across map, project and chat names', () => {
+  const { maps } = load()
+  assert.equal(maps.matchesLibrary(' Market  оператор ', 'Marketplace · Демо', 'Проект', 'Оператор'), true)
+  assert.equal(maps.matchesLibrary('Market missing', 'Marketplace · Демо', 'Проект', 'Оператор'), false)
 })
