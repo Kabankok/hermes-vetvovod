@@ -12,7 +12,7 @@ function load() {
   }
   const context = { atom, URL, host: { state: { connectionId: atom('local'), profile: atom('work') } } }
   const script = source.replace(/^import .*$/gm, '').replace('export default {', 'globalThis.plugin = {') +
-    '\nglobalThis.maps = { addMindBranches, legacyMaps, mapBoard, mindLayout, restoreBoard, boardChatBrief, boardChatReply };'
+    '\nglobalThis.maps = { addMindBranches, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply };'
   vm.runInNewContext(script, context)
   return context
 }
@@ -58,4 +58,52 @@ test('image layout reserves square covers and spacing between adjacent cards', (
   assert.ok(b.y - b.h / 2 > a.y + a.h / 2)
   assert.match(source, /aspect-ratio:\s*1/)
   assert.match(source, /showModal\(\)/)
+})
+
+test('root children and their descendants keep sides through a layout switch and reload', () => {
+  const { maps } = load()
+  let board = maps.mapBoard('Root')
+  const left = maps.addMindBranches({ ...board.mindMap, layout: 'right' }, 'root', ['Left'], 'left')
+  const right = maps.addMindBranches(left.map, 'root', ['Right'])
+  board = maps.restoreBoard({ ...board, mindMap: maps.addMindBranches(right.map, left.added[0].id, ['Grandchild']).map })
+  const points = mode => new Map(maps.mindLayout({ ...board.mindMap, layout: mode }).positions.map(node => [node.title, node]))
+  const both = points('both')
+  assert.equal(board.mindMap.layout, 'both')
+  assert.ok(both.get('Grandchild').x < both.get('Left').x && both.get('Left').x < both.get('Root').x)
+  assert.ok(both.get('Right').x > both.get('Root').x)
+  assert.ok(points('right').get('Left').x > points('right').get('Root').x)
+  assert.equal(board.mindMap.nodes[1].side, 'left')
+})
+
+test('free placement pins the existing geometry even when new branches are added', () => {
+  const { maps } = load()
+  const initial = maps.addMindBranches(maps.mapBoard().mindMap, 'root', ['First']).map
+  const pinned = maps.pinFreePositions({ ...initial, layout: 'free' })
+  const result = maps.pinFreePositions(maps.addMindBranches(pinned, 'root', ['Second'], 'left').map)
+  for (const before of pinned.nodes) {
+    const after = result.nodes.find(node => node.id === before.id)
+    assert.deepEqual([after.freeX, after.freeY], [before.freeX, before.freeY])
+  }
+  assert.ok(Number.isFinite(result.nodes.at(-1).freeX))
+  assert.equal(result.nodes.at(-1).parentId, 'root')
+})
+
+test('sticky notes follow cards, remain on removal and are included in discussion context', () => {
+  const { maps } = load()
+  const board = maps.mapBoard('Root')
+  const created = maps.addMindBranches(board.mindMap, 'root', ['Target', 'Next'])
+  const id = created.added[0].id
+  const input = maps.restoreBoard({ ...board, mindMap: { ...created.map, stickies: [
+    { id: 's1', nodeId: id, tone: 'red', text: 'Evidence here', x: -55, y: 62 },
+    { id: 's2', tone: 'blue', text: 'Standalone', x: -250, y: 120 }
+  ] } })
+  const layout = maps.mindLayout(input.mindMap)
+  const target = layout.positions.find(node => node.id === id)
+  const next = layout.positions.find(node => node.title === 'Next')
+  assert.equal(layout.stickies.find(note => note.id === 's1').x, target.x + 12)
+  assert.ok(next.y - next.h / 2 > layout.stickies.find(note => note.id === 's1').y + 94)
+  assert.equal(maps.removeMindBranches(input.mindMap, [id]).stickies[0].nodeId, null)
+  const prompt = maps.boardChatBrief(input, 'What is missing?', id, [], null, true)
+  assert.match(prompt, /Discussion mode is enabled/)
+  assert.match(prompt, /"stickies":\[\{"text":"Evidence here"/)
 })
