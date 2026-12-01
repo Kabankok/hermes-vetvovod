@@ -1,0 +1,8 @@
+{
+  "name": "branchwork",
+  "label": "Branchwork",
+  "version": "0.1.0",
+  "description": "Project sources and linked conversation context for Branchwork",
+  "tab": { "path": "/branchwork", "hidden": true },
+  "api": "plugin_api.py"
+}
