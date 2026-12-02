@@ -20,8 +20,8 @@ OPEN_SUFFIXES = TEXT_SUFFIXES | {".pdf", ".docx", ".xlsx", ".png", ".jpg", ".jpe
 PROJECT_ID = re.compile(r"[A-Za-z0-9_-]{1,128}")
 SESSION_ID = re.compile(r"[A-Za-z0-9_.:-]{1,160}")
 PRIVATE_COMPONENT = re.compile(
-    r"(?:^|[._ -])(?:env|auth|credentials?|secrets?|tokens?|cookies?|vault|passwords?|passwd"
-    r"|keychains?|private[._ -]keys?|api[._ -]keys?|id[._ -](?:rsa|ed25519)|browser[._ -]profiles?)"
+    r"(?:^|[._ -])(?:auth|credentials?|secrets?|tokens?|cookies?|vault|passwords?|passwd"
+    r"|keychains?|private[._ -]keys?|api[._ -]keys?|id[._ -](?:rsa|ed25519)|browser[._ -]profiles?|env)"
     r"(?:[._ -]|$)", re.IGNORECASE,
 )
 DEVICE_COMPONENT = re.compile(r"^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)", re.IGNORECASE)

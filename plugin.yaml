@@ -1,6 +1,6 @@
 name: branchwork
 version: "0.1.0"
-description: "Project sources and linked conversation context for the Branchwork mind-map editor in Hermes Desktop."
+description: "Project sources and linked conversation context for the Vetvovod mind-map editor in Hermes Desktop."
 license: MIT
 manifest_version: 1
 kind: standalone
