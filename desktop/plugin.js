@@ -560,8 +560,6 @@ const MESSAGES = {
     "boardChat.input": "Ask Hermes about your map",
     "branchwork.library": "Map library",
     'branchwork.savedMaps': 'Saved in Vetvovod',
-    'branchwork.olderMaps': 'From earlier boards',
-    'branchwork.copyMap': 'Copy and open',
     'branchwork.currentMap': 'Current map',
     'branchwork.renameMap': 'Rename map',
     'branchwork.chat': 'Chat',
@@ -592,11 +590,7 @@ const MESSAGES = {
     'assistant.editMode': 'Edit map', 'assistant.talkMode': 'Discuss only',
     'assistant.user': 'You',
     "branchwork.new": "New map",
-    "branchwork.import": "Copy existing maps",
-    "branchwork.importHint": "Choose a mind map to copy from your earlier boards. The original stays in its library.",
-    "branchwork.importEmpty": "There are no more maps available to copy.",
     "branchwork.copying": "Copying the map and its images…",
-    "branchwork.copied": "Map copied",
     "branchwork.assistant": "Hermes",
     "branchwork.project": "Project of this map",
     "branchwork.add": "Add child",
@@ -1364,8 +1358,6 @@ const MESSAGES = {
     "boardChat.input": "Спроси Гермеса о карте",
     "branchwork.library": "Список карт",
     'branchwork.savedMaps': 'Сохранённые в «Ветвоводе»',
-    'branchwork.olderMaps': 'Из прежних досок',
-    'branchwork.copyMap': 'Скопировать и открыть',
     'branchwork.currentMap': 'Текущая карта',
     'branchwork.renameMap': 'Переименовать карту',
     'branchwork.chat': 'Чат',
@@ -1396,11 +1388,7 @@ const MESSAGES = {
     'assistant.editMode': 'Править карту', 'assistant.talkMode': 'Только обсудить',
     'assistant.user': 'Ты',
     "branchwork.new": "Новая карта",
-    "branchwork.import": "Перенести карты",
-    "branchwork.importHint": "Выбери интеллект-карту из прежних досок. «Ветвовод» сохранит отдельную копию.",
-    "branchwork.importEmpty": "Все доступные карты уже перенесены.",
     "branchwork.copying": "Переношу карту и изображения…",
-    "branchwork.copied": "Карта перенесена",
     "branchwork.assistant": "Гермес",
     "branchwork.project": "Проект этой карты",
     "branchwork.add": "Дочерняя ветка",
@@ -1899,7 +1887,6 @@ let pluginRest = null
 
 const ALL_PROJECTS = '__all_projects__'
 const NO_PROJECT = '__no_project__'
-const PROJECT_SCOPE_KEY = 'hermes.desktop.projectScope'
 
 const $index = atom({ activeId: null, boards: [] })
 const $boardLibrarySelection = atom(null)
@@ -3008,15 +2995,6 @@ function restoreProjectScope(value) {
   }
 }
 
-/** The Desktop stores the sidebar selection separately from the agent's default project. */
-function sidebarProjectId() {
-  try {
-    return globalThis.localStorage?.getItem(PROJECT_SCOPE_KEY) || null
-  } catch {
-    return null
-  }
-}
-
 function projectFromId(owner, id) {
   if (id === NO_PROJECT) {
     return { owner, id, name: '', cwd: '', description: '' }
@@ -3043,21 +3021,10 @@ function selectionProject(scope = $projectScope.get()) {
 }
 
 function projectForNewBoard() {
-  const scope = $projectScope.get()
+  const state = $projectScope.get()
   const owner = backendKey()
-  if (owner === '|') {
-    return null
-  }
-
-  if (owner === scope.owner) {
-    const selected = sidebarProjectId()
-    if (!selected || selected === scope.selected) {
-      return selectionProject(scope)
-    }
-  }
-
-  const selected = sidebarProjectId()
-  return projectFromId(owner, !selected || selected === ALL_PROJECTS ? NO_PROJECT : selected)
+  if (owner === '|') return null
+  return owner === state.owner ? selectionProject(state) : projectFromId(owner, NO_PROJECT)
 }
 
 function currentBoardProject() {
@@ -3103,15 +3070,15 @@ function boardLibraryRows(boards, state, search = '', projectOnly = false) {
   }).filter(meta => matchesLibrary(search, meta.name, meta.mapTitle, meta.chatTitle, meta.scope?.name))
 }
 
-function isBoardLibrarySelection(board, selection = $boardLibrarySelection.get(), owner = backendKey(), raw = sidebarProjectId()) {
-  return Boolean(selection && board.id === selection.boardId && owner === selection.owner && raw === selection.raw)
+function isBoardLibrarySelection(board, selection = $boardLibrarySelection.get(), owner = backendKey(), activeProject = $projectScope.get().selected) {
+  return Boolean(selection && board.id === selection.boardId && owner === selection.owner && activeProject === selection.activeProject)
 }
 
 function openBoardFromLibrary(meta) {
   const owner = backendKey()
   if (meta.scope && meta.scope.owner !== owner) return false
   const sidebar = $projectScope.get().selected
-  $boardLibrarySelection.set(sidebar !== ALL_PROJECTS && meta.scope?.id !== sidebar ? { boardId: meta.id, owner, raw: sidebarProjectId() } : null)
+  $boardLibrarySelection.set(sidebar !== ALL_PROJECTS && meta.scope?.id !== sidebar ? { boardId: meta.id, owner, activeProject: $projectScope.get().selected } : null)
   if (!switchBoard(meta.id)) {
     $boardLibrarySelection.set(null)
     return false
@@ -3137,51 +3104,39 @@ function applyProjectScope(state, ownerChanged) {
 function watchProjectScope() {
   let stopped = false
   let timer
-  let cache = { owner: '', raw: null, at: 0 }
-  let appliedOwner = $projectScope.get().owner
 
   async function tick() {
     const owner = backendKey()
-    const raw = sidebarProjectId()
-    const previous = $projectScope.get()
-    const library = $boardLibrarySelection.get()
-    if (library && (library.owner !== owner || library.raw !== raw)) $boardLibrarySelection.set(null)
     if (owner !== '|') {
-      if (owner !== cache.owner || raw !== cache.raw || Date.now() - cache.at > 25000) {
-        cache = { owner, raw, at: Date.now() }
-        // Keep a previously loaded catalogue while changing projects within a profile.
-        if (owner !== previous.owner || (raw && previous.selected !== raw)) {
-          $projectScope.set({ owner, selected: raw || ALL_PROJECTS, projects: owner === previous.owner ? previous.projects : [], loading: true })
-        }
-
-        const listing = await profileRequest('projects.list').catch(() => null)
-        if (!stopped && owner === backendKey() && raw === sidebarProjectId()) {
-          const selected = raw || listing?.active_id || ALL_PROJECTS
-          const current = $projectScope.get()
-          const projects = Array.isArray(listing?.projects)
-            ? listing.projects.filter(row => !row?.archived && typeof row?.id === 'string')
-                .map(row => restoreProjectScope({ owner, id: row.id, name: row.name, cwd: row.primary_path, description: row.description }))
-                .filter(Boolean)
-            : owner === current.owner ? current.projects : []
-          $projectScope.set({ owner, selected, projects, loading: false })
-        }
+      const previous = $projectScope.get()
+      const ownerChanged = Boolean(previous.owner && previous.owner !== owner)
+      if (previous.owner !== owner) {
+        $boardLibrarySelection.set(null)
+        $projectScope.set({ owner, selected: ALL_PROJECTS, projects: [], loading: true })
       }
 
-      if (!stopped && owner === backendKey() && raw === sidebarProjectId()) {
-        const state = $projectScope.get()
-        if (state.owner === owner && !state.loading) {
-          const changed = Boolean(appliedOwner && appliedOwner !== owner)
-          applyProjectScope(state, changed)
-          if ($board.get().scope?.owner === owner || !changed) {
-            appliedOwner = owner
-          }
+      const listing = await profileRequest('projects.list', {}, 10_000).catch(() => null)
+      if (!stopped && owner === backendKey() && Array.isArray(listing?.projects)) {
+        const selected = typeof listing.active_id === 'string' && listing.active_id ? listing.active_id : ALL_PROJECTS
+        const library = $boardLibrarySelection.get()
+        if (library && library.activeProject !== selected) $boardLibrarySelection.set(null)
+        const projects = listing.projects.filter(row => !row?.archived && typeof row?.id === 'string')
+          .map(row => restoreProjectScope({ owner, id: row.id, name: row.name, cwd: row.primary_path, description: row.description }))
+          .filter(Boolean)
+        const next = { owner, selected, projects, loading: false }
+        const current = $projectScope.get()
+        if (current.loading || current.selected !== selected || JSON.stringify(current.projects) !== JSON.stringify(projects)) {
+          $projectScope.set(next)
         }
+        applyProjectScope(next, ownerChanged)
+      } else if (!stopped && owner === backendKey() && $projectScope.get().loading) {
+        const next = { owner, selected: ALL_PROJECTS, projects: [], loading: false }
+        $projectScope.set(next)
+        applyProjectScope(next, ownerChanged)
       }
     }
 
-    if (!stopped) {
-      timer = setTimeout(() => void tick(), 500)
-    }
+    if (!stopped) timer = setTimeout(() => void tick(), 2500)
   }
 
   void tick()
@@ -3214,14 +3169,14 @@ async function projectChats(scope, limit) {
 
 async function moveBoardToProject(boardId, scope) {
   const board = $board.get()
-  const project = sidebarProjectId()
+  const project = $projectScope.get().selected
   if (board.id !== boardId || scope.owner !== backendKey() || (board.scope && !boardOwnedBy(board, scope.owner))) {
     throw new Error(tr('strings.scopeChanged'))
   }
 
   const keepChat = !board.chat?.id || (await projectChats(scope, 200)).some(row => row.id === board.chat.id)
   const latest = $board.get()
-  if (latest.id !== boardId || latest.chat?.id !== board.chat?.id || scope.owner !== backendKey() || project !== sidebarProjectId()) {
+  if (latest.id !== boardId || latest.chat?.id !== board.chat?.id || scope.owner !== backendKey() || project !== $projectScope.get().selected) {
     throw new Error(tr('strings.scopeChanged'))
   }
 
@@ -5420,9 +5375,6 @@ function BoardAssistant({ board, visible, focusSignal, onImage }) {
   ] })
 }
 
-const LEGACY_MAPS_KEY = 'hermes.plugin.whiteboard.boards-v1'
-const LEGACY_MARKER = 'legacy-imports-v1'
-
 function boardDraft(id, value) {
   const key = `chat-draft:${id}`
   try {
@@ -5435,62 +5387,21 @@ function boardDraft(id, value) {
   } catch { return '' }
 }
 
-function legacyMaps(owner, read = key => JSON.parse(globalThis.localStorage?.getItem(key) || 'null')) {
-  if (!owner || owner === '|') return []
-  try {
-    const index = read(LEGACY_MAPS_KEY)
-    return (Array.isArray(index?.boards) ? index.boards : []).filter(meta =>
-      typeof meta?.id === 'string' && /^[a-zA-Z0-9_-]{1,64}$/.test(meta.id) && (!meta.scope || meta.scope.owner === owner)
-    ).flatMap(meta => {
-      try {
-        const saved = read(`hermes.plugin.whiteboard.board:${meta.id}`)
-        if (!saved?.mindMap || (saved.scope && saved.scope.owner !== owner)) return []
-        const map = restoreMindMap(saved.mindMap, clean(saved.name, 80) || tr('strings.untitledBoard'))
-        return map ? [{ id: meta.id, name: clean(saved.name, 80), map, scope: restoreProjectScope(saved.scope), chat: saved.scope ? restoreBoardChat(saved.chat) : undefined }] : []
-      } catch { return [] }
-    })
-  } catch { return [] }
-}
-
 function restoreBoardChat(value) {
   const id = typeof value?.id === 'string' ? clean(value.id, 200) : ''
   return id ? { id, title: clean(value.title, 80) } : undefined
 }
 
-async function copyLegacyMap(entry) {
-  const owner = backendKey()
-  if (!storage || (entry.scope && entry.scope.owner !== owner)) return false
-  const importKey = owner + '|' + entry.id
-  const imported = storage.get(LEGACY_MARKER, {})
-  if (imported[importKey] && $index.get().boards.some(meta => meta.id === imported[importKey])) return false
-  const nodes = await Promise.all(entry.map.nodes.map(async node => {
-    if (!node.image?.id) return node
-    const blob = await mindImageAsset(node.image.id, undefined, 'hermes-whiteboard-media').catch(() => undefined)
-    if (!blob) return node
-    const id = 'image-' + uid('i')
-    await mindImageAsset(id, blob)
-    return { ...node, image: { ...node.image, id } }
-  }))
-  if (backendKey() !== owner) return false
-  const scope = entry.scope || projectForNewBoard()
-  const board = { ...mapBoard(entry.name || tr('strings.untitledBoard')), ...(scope ? { scope } : {}), ...(entry.chat ? { chat: entry.chat } : {}), mindMap: { ...entry.map, nodes } }
-  return storeImportedMap(board, importKey)
-}
-
-function storeImportedMap(board, importKey = null) {
+function storeImportedMap(board) {
   const selection = $projectScope.get()
-  const imported = storage.get(LEGACY_MARKER, {})
-  if (importKey && imported[importKey] && $index.get().boards.some(meta => meta.id === imported[importKey])) return false
   writeNow()
   storage.set(boardKey(board.id), board)
   upsertMeta(board)
   storage.set(INDEX_KEY, $index.get())
-  if (importKey) storage.set(LEGACY_MARKER, { ...imported, [importKey]: board.id })
-  $boardLibrarySelection.set({ boardId: board.id, owner: selection.owner, raw: sidebarProjectId() })
+  $boardLibrarySelection.set({ boardId: board.id, owner: selection.owner, activeProject: selection.selected })
   $board.set(board)
   undoStack = []
   redoStack = []
-  return true
 }
 
 function readMapFile(text) {
@@ -5533,26 +5444,13 @@ function MapHeader({ board, chatOpen, onChat }) {
   }, [menu, projects.owner])
   const open = name => { if (name === 'library' && menu !== 'library') setSearch(''); setError(''); setMenu(previous => previous === name ? null : name) }
   const choose = meta => { close(); openBoardFromLibrary(meta) }
-  const legacy = useMemo(() => {
-    if (menu !== 'library') return []
-    const imported = storage?.get(LEGACY_MARKER, {}) || {}
-    return legacyMaps(projects.owner).filter(entry => !index.boards.some(meta => meta.id === imported[projects.owner + '|' + entry.id]))
-  }, [menu, projects.owner, index.boards])
   const savedMaps = menu === 'library' ? boardLibraryRows(index.boards, projects, search) : []
-  const candidates = legacy.filter(entry => matchesLibrary(search, entry.name, entry.map.nodes[0].title, entry.scope?.name, entry.chat?.title))
   const pickProject = async scope => {
     if (moving) return
     setMoving(true)
     try { if (await moveBoardToProject(board.id, scope)) close() }
     catch (failure) { setError(errorText(failure)) }
     finally { setMoving(false) }
-  }
-  const copy = async entry => {
-    if (importing) return
-    setImporting(true)
-    try { if (await copyLegacyMap(entry)) $toast.set({ kind: 'success', text: t('branchwork.copied') }) }
-    catch (failure) { setError(errorText(failure)) }
-    finally { setImporting(false) }
   }
   const openFile = async event => {
     const file = event.target.files?.[0]
@@ -5609,12 +5507,7 @@ function MapHeader({ board, chatOpen, onChat }) {
         jsxs('span', { children: [jsx('strong', { children: meta.mapTitle || meta.name }), jsx('small', { children: [meta.mapTitle && meta.name !== meta.mapTitle ? meta.name : '', meta.scope?.name, meta.chatTitle].filter(Boolean).join(' · ') })] }),
         meta.id === board.id ? jsx('small', { className: 'bw-library-current', children: t('branchwork.currentMap') }) : null
       ] }, meta.id)),
-      candidates.length ? jsx('h3', { children: t('branchwork.olderMaps') }) : null,
-      ...candidates.map(entry => jsxs('button', { type: 'button', disabled: importing, className: 'bw-library-map', onClick: () => void copy(entry), children: [
-        jsxs('span', { children: [jsx('strong', { children: entry.map.nodes[0].title }), jsx('small', { children: [entry.name !== entry.map.nodes[0].title ? entry.name : '', entry.scope?.name, entry.chat?.title].filter(Boolean).join(' · ') })] }),
-        jsx('small', { className: 'bw-library-current', children: t('branchwork.copyMap') })
-      ] }, `legacy-${entry.id}`)),
-      !savedMaps.length && !candidates.length ? jsx('p', { children: t('strings.boardNoResults') }) : null,
+      !savedMaps.length ? jsx('p', { children: t('strings.boardNoResults') }) : null,
       importing ? jsx('p', { role: 'status', children: t('branchwork.copying') }) : null,
       error ? jsx('p', { role: 'alert', children: error }) : null
     ] }) : null,

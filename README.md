@@ -55,15 +55,21 @@
 
 ## Работа с картами
 
-- **Из прежних досок.** В той же установке и профиле откройте **«Список карт → Из прежних досок»**. Команда **«Скопировать и открыть»** переносит структуру, связи, источники, обложки и прогресс в отдельную карту.
+- **По проектам.** Для добавленных в Hermes проектов карта следует за активным проектом профиля. Автоматически найденную папку можно выбрать вручную в верхней панели карты.
 - **Из файла.** Файл `.branchwork.json` открывается через **«Список карт → Открыть файл карты»** как новая карта в текущем проекте.
-- **Где хранятся данные.** Карты и обложки хранятся локально. Когда вы пишете в чат карты, Гермес передаёт запрос и контекст карты выбранной модели. Серверное дополнение может включать ограниченные выдержки из файлов проекта и связанного чата.
+
+## Данные и конфиденциальность
+
+- Карты, история чата карты, черновики и обложки сохраняются в локальном хранилище Desktop. Плагин разделяет карты по профилям и проектам.
+- При отправке сообщения чат карты создаёт сеанс Hermes с отключёнными инструментами. Выбранная модель получает запрос и контекст карты. Серверная часть читает локальные данные проекта и может добавить до четырёх коротких выдержек из файлов источников, `AGENTS.md` и `README.md`, а также до шести сообщений из связанного чата того же проекта.
+- По команде пользователя плагин может открыть ссылку или документ проекта. Запрос на генерацию обложки передаётся настроенному в Hermes провайдеру изображений. Черновик для связанного чата отправляет сам пользователь.
+- Плагин использует хранилища проекта и чатов Hermes в режиме чтения. Он не запускает команды оболочки и собственные фоновые процессы, не читает хранилища учётных данных и не отправляет телеметрию.
 
 ## English
 
 Vetvovod is an open-source mind-map editor for Hermes Desktop. Add branches on either side of the main topic, place resizable sticky notes, attach sources, and follow dependencies as a work plan. The map chat can discuss a selected branch or edit its structure.
 
-Install `desktop/plugin.js` under `$HERMES_HOME/desktop-plugins/branchwork/`. The optional profile backend adds excerpts from project files and linked chats. The screenshots use a fictional observatory and a sample conversation.
+Install from Git in Hermes Desktop. Maps, drafts and images stay in local Desktop storage. When you send a map chat message, the selected Hermes model receives the prompt and map context through a session with tools disabled. The optional profile backend reads brief excerpts from project documents and the linked chat in the same project. Image generation uses the configured Hermes provider. The plugin does not run shell commands or background processes, access credential stores, or send telemetry. The screenshots use a fictional observatory and a sample conversation.
 
 ## Разработка
 

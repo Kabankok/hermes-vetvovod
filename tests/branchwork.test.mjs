@@ -12,7 +12,7 @@ function load() {
   }
   const context = { atom, URL, host: { state: { connectionId: atom('local'), profile: atom('work') } } }
   const script = source.replace(/^import .*$/gm, '').replace('export default {', 'globalThis.plugin = {') +
-    '\nglobalThis.maps = { addMindBranches, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply, matchesLibrary, boardWaitFailure, submittedBoardReply, readMapFile };'
+    '\nglobalThis.maps = { addMindBranches, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply, matchesLibrary, boardWaitFailure, submittedBoardReply, readMapFile };'
   vm.runInNewContext(script, context)
   return context
 }
@@ -24,26 +24,6 @@ test('registers a single mind-map route in its own plugin namespace', () => {
   assert.equal(maps.mapBoard().mindMap.nodes[0].id, 'root')
   assert.match(source, /const ROUTE = '\/branchwork'/)
   assert.doesNotMatch(source, /function (Canvas|Toolbar|TopBar|Compose)\(/)
-})
-
-test('legacy library returns only allowed mind maps and keeps the original data intact', () => {
-  const { maps } = load()
-  const scope = { owner: 'local|work', id: 'my-project', name: 'My project' }
-  const map = { nodes: [{ id: 'root', title: 'Imported' }, { id: 'a', parentId: 'root', title: 'First', image: { id: 'image-abc123' } }],
-    relations: [{ from: 'root', to: 'a', kind: 'flow', label: 'Next', description: 'Read this' }], work: { root: 'root', done: ['a'] } }
-  const entry = { id: 'local', name: 'Board', scope, chat: { id: 'chat', title: 'Project chat' }, mindMap: map }
-  const index = { boards: [entry, { ...entry, id: 'foreign', scope: { ...scope, owner: 'local|other' } }, { ...entry, id: 'plan' }] }
-  const rows = new Map([
-    ['hermes.plugin.whiteboard.boards-v1', index], ['hermes.plugin.whiteboard.board:local', entry], ['hermes.plugin.whiteboard.board:plan', { items: [] }]
-  ])
-  const found = maps.legacyMaps('local|work', key => rows.get(key))
-  assert.equal(found.length, 1)
-  assert.equal(found[0].chat.id, 'chat')
-  assert.equal(found[0].map.nodes[1].image.id, 'image-abc123')
-  assert.equal(found[0].map.relations[0].description, 'Read this')
-  assert.equal(found[0].map.work.done[0], 'a')
-  assert.notEqual(found[0].map, map)
-  assert.equal(entry.mindMap, map)
 })
 
 test('image layout reserves square covers and spacing between adjacent cards', () => {

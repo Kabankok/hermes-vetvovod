@@ -1,7 +1,7 @@
 {
   "name": "branchwork",
   "label": "Vetvovod",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Project sources and linked conversation context for Vetvovod",
   "tab": { "path": "/branchwork", "hidden": true },
   "api": "plugin_api.py"
