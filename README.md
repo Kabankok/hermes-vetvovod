@@ -78,3 +78,10 @@ python -m unittest discover -s tests -p test_project_context.py
 ## Лицензия
 
 [MIT](LICENSE). В проекте использован и переработан код [Adolanium/hermes-whiteboard](https://github.com/Adolanium/hermes-whiteboard).
+
+## От авторов «Ветвовода»
+
+«Ветвовод» вырос из нашей работы с Hermes. В «Вайб Селлер Клубе» мы делимся тем, как применять Hermes и другие ИИ-инструменты для автоматизации магазинов на Ozon и Wildberries.
+
+- Практикумы по автоматизации магазина — [сайт Вайб Селлер Клуба](https://vladimir-kabanov.ru/).
+- Разборы задач селлеров и примеры автоматизации — [Вайб Селлер Клуб в Telegram](https://t.me/vibe_coding_ozon_wb).
