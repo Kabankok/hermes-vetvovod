@@ -15,7 +15,9 @@ const MODELS_KEY = 'models'
 const MODEL_ROLES = { agent: 'Agent', planning: 'Planning' }
 const boardKey = id => `board:${id}`
 const MAX_UNDO = 60
-const COMPOSE_TIMEOUT_MS = 150000
+const BOARD_IDLE_TIMEOUT_MS = 5 * 60_000
+const BOARD_RUN_TIMEOUT_MS = 15 * 60_000
+const BOARD_PROMPT_LIMIT = 12_000
 const POLL_MS = 2000
 const MAX_SOURCES = 6
 const MIND_ROOT = 'root'
@@ -171,6 +173,13 @@ const MESSAGES = {
 
     'boardChat.send': 'Send',
     'boardChat.pending': 'Hermes is thinking…',
+    'boardChat.writing': 'Hermes is writing the answer…',
+    'boardChat.waiting': 'Still waiting for the model. You can stop and keep your request.',
+    'boardChat.stop': 'Stop', 'boardChat.stopping': 'Stopping…', 'boardChat.stopped': 'Stopped. Your request is saved.',
+    'boardChat.idle': 'No model activity for 5 minutes. Your request is available to retry.',
+    'boardChat.total': 'The model reached the 15-minute limit. Your request is available to retry.',
+    'boardChat.incomplete': 'The model stopped before finishing the map. Your request is available to retry.',
+    'branchwork.openFile': 'Open map file', 'branchwork.invalidFile': 'This file is not a valid Branchwork map.',
     'boardChat.empty': 'Ask about your board or have Hermes suggest additions.',
     'boardChat.apply': 'Add to board',
     'boardChat.applied': 'Added to the board',
@@ -969,6 +978,13 @@ const MESSAGES = {
 
     'boardChat.send': 'Отправить',
     'boardChat.pending': 'Гермес думает…',
+    'boardChat.writing': 'Гермес пишет ответ…',
+    'boardChat.waiting': 'Модель ещё не ответила. Запрос можно остановить и сохранить.',
+    'boardChat.stop': 'Остановить', 'boardChat.stopping': 'Останавливаю…', 'boardChat.stopped': 'Запрос остановлен. Текст сохранён.',
+    'boardChat.idle': 'Модель не подавала признаков работы 5 минут. Запрос можно отправить снова.',
+    'boardChat.total': 'Прошло 15 минут ожидания. Запрос можно отправить снова.',
+    'boardChat.incomplete': 'Модель не дописала карту. Запрос можно отправить снова.',
+    'branchwork.openFile': 'Открыть файл карты', 'branchwork.invalidFile': 'Это не файл интеллект-карты «Ветвей».',
     'boardChat.empty': 'Задай вопрос о доске или попроси Гермеса что-нибудь добавить.',
     'boardChat.apply': 'Добавить на доску',
     'boardChat.applied': 'Добавлено на доску',
@@ -1496,7 +1512,8 @@ function submittedBoardReply(messages, submitted) {
   if (!Array.isArray(messages)) return ''
   const lastUser = messages.findLast(message => message?.role === 'user')
   if (typeof lastUser?.text !== 'string' || lastUser.text.trim() !== submitted.trim()) return ''
-  return finalAssistantText(messages)
+  const reply = finalAssistantText(messages)
+  return lastJsonObject(reply, entry => typeof entry.answer === 'string') ? reply : ''
 }
 
 /** The answer of a turn whose message.complete came without text. Hermes sends
@@ -1504,11 +1521,11 @@ function submittedBoardReply(messages, submitted) {
  *  streamed or only stored, and the client is expected to read it back. The
  *  stored transcript is the authority. What was streamed after the last tool
  *  call is the fallback when the transcript cannot be read. */
-async function recoverReply(sid, streamed) {
+async function recoverReply(sid, submitted, streamed) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
       const history = await withTimeout(host.request('session.history', { session_id: sid }), 8000)
-      const text = finalAssistantText(history?.messages)
+      const text = submittedBoardReply(history?.messages, submitted)
 
       if (text.trim()) {
         return text
@@ -1521,6 +1538,12 @@ async function recoverReply(sid, streamed) {
   return streamed
 }
 
+function boardWaitFailure(started, lastActivity, now, maxMs = BOARD_RUN_TIMEOUT_MS) {
+  if (now - started >= maxMs) return 'boardChat.total'
+  if (now - lastActivity >= BOARD_IDLE_TIMEOUT_MS) return 'boardChat.idle'
+  return ''
+}
+
 function withTimeout(promise, ms) {
   let timer = null
 
@@ -1530,12 +1553,6 @@ function withTimeout(promise, ms) {
       timer = setTimeout(() => reject(new Error('timed out')), ms)
     })
   ]).finally(() => clearTimeout(timer))
-}
-
-function hostOf(url) {
-  const match = /^https?:\/\/([^/?#]+)/i.exec(String(url || '').trim())
-
-  return match ? match[1].replace(/^www\./i, '').toLowerCase() : ''
 }
 
 /** Absolute http(s) URLs only, de-duplicated, bounded. */
@@ -1565,25 +1582,33 @@ function cleanSources(value) {
  *  end instead of trusting the first brace. */
 function lastJsonObject(text, accept = () => true) {
   const body = unfence(text)
-  const end = body.lastIndexOf('}')
-
-  for (let start = end >= 0 ? body.lastIndexOf('{', end) : -1; start >= 0; start = body.lastIndexOf('{', start - 1)) {
-    try {
-      const value = JSON.parse(body.slice(start, end + 1))
-
-      if (value && typeof value === 'object' && !Array.isArray(value) && accept(value)) {
-        return value
-      }
-    } catch {
-      // Not this brace; keep walking back.
+  let start = 0
+  let depth = 0
+  let quoted = false
+  let escaped = false
+  let last = null
+  for (let index = 0; index < body.length; index += 1) {
+    const char = body[index]
+    if (quoted) {
+      if (escaped) escaped = false
+      else if (char === '\\') escaped = true
+      else if (char === '"') quoted = false
+      continue
     }
-
-    if (start === 0) {
-      break
+    if (depth && char === '"') quoted = true
+    else if (char === '{') {
+      if (!depth) start = index
+      depth += 1
+    } else if (char === '}' && depth && --depth === 0) {
+      try {
+        const value = JSON.parse(body.slice(start, index + 1))
+        if (accept(value)) last = value
+      } catch {
+        // Continue looking for the next standalone object.
+      }
     }
   }
-
-  return null
+  return last
 }
 
 // ---------------------------------------------------------------------------
@@ -2560,26 +2585,6 @@ function inkFromPoints(points, tone = 'ink', tones = PEN_TONES) {
 /** Tools that can change something on this machine or an account. A run that
  *  used one still delivers, but the result card says so. */
 const WATCHED_TOOLS = new Set(['cronjob', 'delegate_task', 'execute_code', 'memory', 'patch', 'send_message', 'skill_manage', 'terminal', 'write_file'])
-const VERBS = {
-  browser_navigate: "strings.activityOpening",
-  browser_snapshot: "strings.activityLooking",
-  execute_code: "strings.activityCode",
-  read_file: "strings.activityReading",
-  search_files: "strings.activitySearchFiles",
-  terminal: "strings.activityRunning",
-  web_extract: "strings.activityReading",
-  web_search: "strings.activitySearch"
-}
-
-function activityOf(payload) {
-  const name = String(payload?.name ?? payload?.tool_name ?? '').trim()
-  const args = payload?.args && typeof payload.args === 'object' ? payload.args : {}
-  const verb = VERBS[name] ? tr(VERBS[name]) : name.startsWith('browser_') ? tr('strings.activityBrowsing') : name ? tr('strings.activityUsing', name) : tr('strings.working')
-  const urls = Array.isArray(args.urls) ? args.urls : args.url ? [args.url] : []
-  const target = urls.length > 0 ? urls.map(hostOf).filter(Boolean).join(', ') : String(args.query ?? '').trim()
-
-  return target ? `${verb} ${target}`.replace(/\s+/g, ' ').slice(0, 80) : verb
-}
 
 /** A saved model choice with only what Hermes is told: the model's id and,
  *  when known, the provider that serves it. Anything else is no choice. */
@@ -2676,7 +2681,7 @@ function isCurrentBoardContext(board, owner) {
 
 /** One agent turn in a fresh hidden session. Resolves with the reply text and
  *  what the agent did on the way. */
-async function runSession({ maxMs, maxSteps, onActivity, role = 'agent', text, title, token, tools = true }) {
+async function runSession({ maxMs = BOARD_RUN_TIMEOUT_MS, maxSteps, onActivity, role = 'agent', text, title, token, tools = true }) {
   const initialBoard = $board.get()
   const choice = cleanModelChoice(initialBoard.model) || $models.get()[role] || null
   const owner = backendKey()
@@ -2690,6 +2695,10 @@ async function runSession({ maxMs, maxSteps, onActivity, role = 'agent', text, t
   }
 
   const state = { flags: new Set(), steps: 0, storedSessionId: created.stored_session_id || sid, visited: [] }
+  const started = Date.now()
+  const submitted = withProjectContext(text, scope)
+  let lastActivity = started
+  const progress = stage => { lastActivity = Date.now(); onActivity?.(stage) }
   const stops = []
   let finished = false
   let timer = null
@@ -2730,7 +2739,7 @@ async function runSession({ maxMs, maxSteps, onActivity, role = 'agent', text, t
         }
       }
 
-      onActivity?.(activityOf(event.payload), state.steps)
+      progress('pending')
 
       if (state.steps > maxSteps) {
         interrupt()
@@ -2745,9 +2754,13 @@ async function runSession({ maxMs, maxSteps, onActivity, role = 'agent', text, t
     host.onEvent('message.delta', event => {
       if (event?.session_id === sid && typeof event.payload?.text === 'string') {
         streamed += event.payload.text
+        progress('writing')
       }
     })
   )
+  for (const kind of ['reasoning.delta', 'thinking.delta']) {
+    stops.push(host.onEvent(kind, event => { if (event?.session_id === sid) progress('pending') }))
+  }
   stops.push(
     host.onEvent('message.interim', event => {
       if (event?.session_id === sid) {
@@ -2772,12 +2785,12 @@ async function runSession({ maxMs, maxSteps, onActivity, role = 'agent', text, t
       const status = String(payload.outcome ?? payload.status ?? 'completed')
       const reply = String(payload.text ?? payload.content ?? '')
 
-      if (/interrupt|cancel|fail|error/i.test(status) && !reply.trim()) {
+      if (/interrupt|cancel|fail|error/i.test(status)) {
         finish(new Error(tr('error.turnEnded', status)))
       } else if (reply.trim()) {
         finish(null, reply)
       } else {
-        void recoverReply(sid, streamed).then(text => finish(null, text), () => finish(null, streamed))
+        void recoverReply(sid, submitted, streamed).then(text => finish(null, text), () => finish(null, streamed))
       }
     })
   )
@@ -2789,9 +2802,7 @@ async function runSession({ maxMs, maxSteps, onActivity, role = 'agent', text, t
     })
   )
 
-  const deadline = Date.now() + maxMs
-  const submitted = withProjectContext(text, scope)
-  let lookForReplyAt = Date.now() + 7000
+  let lookForReplyAt = started + 7000
   const watch = async () => {
     if (finished) {
       return
@@ -2811,16 +2822,9 @@ async function runSession({ maxMs, maxSteps, onActivity, role = 'agent', text, t
       return
     }
 
-    if (Date.now() > deadline) {
-      interrupt()
-      finish(new Error(tr('error.noAnswer', Math.round(maxMs / 1000))))
-
-      return
-    }
-
     // A profile-owned hidden turn can be stored even if the desktop misses its
     // completion event. Match the precise submitted prompt before recovering it.
-    if (!tools && Date.now() >= lookForReplyAt) {
+    if (!tools && (Date.now() >= lookForReplyAt || boardWaitFailure(started, lastActivity, Date.now(), maxMs))) {
       lookForReplyAt = Date.now() + 7000
       try {
         const history = await withTimeout(host.request('session.history', { session_id: sid }), POLL_MS * 2)
@@ -2831,7 +2835,21 @@ async function runSession({ maxMs, maxSteps, onActivity, role = 'agent', text, t
       }
     }
 
-    try {
+    if (finished) return
+    if (token?.cancelled || changed()) {
+      interrupt()
+      finish(new Error(token?.cancelled ? 'stopped' : tr('strings.scopeChanged')))
+      return
+    }
+    const failure = boardWaitFailure(started, lastActivity, Date.now(), maxMs)
+    if (failure) {
+      interrupt()
+      finish(new Error(tr(failure)))
+      return
+    }
+    if (Date.now() - lastActivity >= 45_000) onActivity?.('waiting')
+
+    if (tools) try {
       const pending = await withTimeout(host.request('approval.pending', { session_id: sid }), POLL_MS * 2)
 
       if (Array.isArray(pending?.approvals) && pending.approvals.length > 0) {
@@ -2854,7 +2872,10 @@ async function runSession({ maxMs, maxSteps, onActivity, role = 'agent', text, t
       throw new Error(tr('strings.scopeChanged'))
     }
     void host.request('prompt.submit', { session_id: sid, text: submitted })
-      .catch(error => finish(error instanceof Error ? error : new Error(String(error))))
+      .catch(error => {
+        // A transport timeout can precede the gateway's streamed or stored reply.
+        if (!/timed?\s*out|timeout/i.test(errorText(error))) finish(error instanceof Error ? error : new Error(String(error)))
+      })
   } catch (error) {
     finish(error instanceof Error ? error : new Error(String(error)))
   }
@@ -5168,6 +5189,9 @@ function boardChatBrief(board, message, nodeId, selection, context = null, discu
 
 function boardChatReply(raw) {
   const value = lastJsonObject(raw, entry => typeof entry.answer === 'string')
+  if (!value && /\{\s*"(?:answer|edit|cards|relations)"/.test(unfence(raw))) {
+    throw new Error(tr('boardChat.incomplete'))
+  }
   const additions = Array.isArray(value?.additions)
     ? [...new Set(value.additions.filter(item => typeof item === 'string').map(item => clean(item, 280)).filter(Boolean))].slice(0, 6)
     : []
@@ -5188,8 +5212,9 @@ function BoardAssistant({ board, visible, focusSignal, onImage }) {
   const t = usePluginI18n('branchwork')
   const selected = useValue($mindSelection)
   const selection = []
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => boardDraft(board.id))
   const [pending, setPending] = useState('')
+  const [progress, setProgress] = useState('pending')
   const [error, setError] = useState('')
   const [history, setHistory] = useState(true)
   const [discussion, setDiscussion] = useState(false)
@@ -5215,24 +5240,39 @@ function BoardAssistant({ board, visible, focusSignal, onImage }) {
     if (list.current) list.current.scrollTop = list.current.scrollHeight
   }, [history, messages.length, pending])
 
+  const updateText = value => { setText(value); boardDraft(board.id, value) }
+  const stop = () => {
+    const token = job.current
+    if (!token || token.cancelled) return
+    token.cancelled = true
+    token.userStopped = true
+    if (token.retryDraft) updateText(token.request)
+    setProgress('stopping')
+    setError(t('boardChat.stopped'))
+  }
+
   const send = async (value = text, stepId = null, discussionOnly = discussion) => {
-    const request = value.trim().slice(0, 2000)
+    const request = value.trim().slice(0, BOARD_PROMPT_LIMIT)
     if (!request || job.current) return
-    const token = { cancelled: false }
+    const token = { cancelled: false, retryDraft: value === text || !text.trim(), request }
     job.current = token
     const owner = backendKey()
     setError('')
+    setProgress('pending')
     setHistory(true)
     setPending(request)
-    if (!stepId) setText('')
+    if (token.retryDraft) {
+      boardDraft(board.id, request)
+      setText('')
+    }
     const nodeId = stepId || target?.id || MIND_ROOT
     const path = mind ? JSON.stringify(mindPath(board.mindMap, nodeId).map(node => node.title)) : ''
 
     try {
-      const context = await readBoardProjectContext(board)
+      const context = await withTimeout(readBoardProjectContext(board), 12_000).catch(() => null)
       if (token.cancelled || !isCurrentBoardContext(board, owner) || board.chat?.id !== $board.get().chat?.id) return
       const run = await runSession({
-        maxMs: COMPOSE_TIMEOUT_MS, maxSteps: 0, role: 'planning', tools: false,
+        maxSteps: 0, role: 'planning', tools: false, onActivity: stage => { if (!token.cancelled) setProgress(stage) },
         token, title: t('boardChat.title'), text: boardChatBrief(board, request, nodeId, mind ? selected?.ids || [] : selection, context, discussionOnly)
       })
       const current = $board.get()
@@ -5252,15 +5292,16 @@ function BoardAssistant({ board, visible, focusSignal, onImage }) {
           ...(removal ? { mapRemoval: { roots: removal.roots, requestedLinks: removal.requestedLinks, cards: removal.cards, links: removal.links } } : {}),
           ...(board.chat?.id && !context?.linkedChat.length ? { contextMissing: true } : {}) }].slice(-30)
       setBoard({ ...current, ...(applied ? { mindMap: edit.map } : {}), conversation }, { undo: applied, log: false })
+      if (token.retryDraft) boardDraft(board.id, '')
       if (edit?.links.length || edit?.updatedLinks.length) $mindHighlight.set({ boardId: board.id, links: [...edit.links.map(mindRelationKey), ...edit.updatedLinks] })
     } catch (failure) {
       if (!token.cancelled) {
         setError(errorText(failure))
-        if (!stepId) setText(request)
+        if (token.retryDraft) setText(request)
       }
     } finally {
       job.current = null
-      if (!token.cancelled) setPending('')
+      if (!token.cancelled || token.userStopped) setPending('')
     }
   }
 
@@ -5344,7 +5385,7 @@ function BoardAssistant({ board, visible, focusSignal, onImage }) {
         ] }) : null
       ] }, entry.id)),
       pending ? jsx('div', { className: 'brw-board-message', 'data-role': 'user', children: pending }) : null,
-      pending ? jsx('p', { className: 'brw-shimmer', role: 'status', children: t('boardChat.pending') }) : null
+      pending ? jsx('p', { className: 'brw-shimmer', role: 'status', children: t('boardChat.' + progress) }) : null
     ] }) : null,
     jsxs('div', { className: 'bw-chat-context', children: [jsx('small', { children: t('assistant.context') }),
       jsxs('span', { title: target?.title, children: [jsx(BranchIcon, { name: 'brand' }), target?.id === MIND_ROOT ? t('assistant.wholeMap') : target?.title] })] }),
@@ -5355,8 +5396,8 @@ function BoardAssistant({ board, visible, focusSignal, onImage }) {
     ] }),
     jsxs('form', { className: 'brw-compose-row', onSubmit: event => { event.preventDefault(); void send() }, children: [
       jsx('textarea', {
-        'aria-label': t('boardChat.input'), maxLength: 2000, placeholder: mind && target?.id !== MIND_ROOT ? t('mind.askBranch') : t('boardChat.input'), rows: 2, ref: field,
-        value: text, onChange: event => setText(event.target.value),
+        'aria-label': t('boardChat.input'), maxLength: BOARD_PROMPT_LIMIT, readOnly: Boolean(pending), placeholder: mind && target?.id !== MIND_ROOT ? t('mind.askBranch') : t('boardChat.input'), rows: 2, ref: field,
+        value: text, onChange: event => updateText(event.target.value),
         onKeyDown: event => {
           event.stopPropagation()
           if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
@@ -5365,7 +5406,8 @@ function BoardAssistant({ board, visible, focusSignal, onImage }) {
           }
         }
       }),
-      jsx('button', { className: 'brw-send', 'aria-label': t('boardChat.send'), disabled: Boolean(pending) || !text.trim(), type: 'submit', children: jsx(icons.ArrowUp, { size: 16 }) })
+      pending ? jsx('button', { className: 'brw-send', 'aria-label': t('boardChat.stop'), title: t('boardChat.stop'), disabled: progress === 'stopping', type: 'button', onClick: stop, children: '■' })
+        : jsx('button', { className: 'brw-send', 'aria-label': t('boardChat.send'), disabled: !text.trim(), type: 'submit', children: jsx(icons.ArrowUp, { size: 16 }) })
     ] }),
     jsxs('div', { className: 'brw-layouts', children: [
       jsx('select', { className: 'bw-discussion-choice', 'aria-label': t(discussion ? 'assistant.talkMode' : 'assistant.editMode'), value: discussion ? 'talk' : 'edit', onChange: event => setDiscussion(event.target.value === 'talk'), children: [
@@ -5380,6 +5422,18 @@ function BoardAssistant({ board, visible, focusSignal, onImage }) {
 
 const LEGACY_MAPS_KEY = 'hermes.plugin.whiteboard.boards-v1'
 const LEGACY_MARKER = 'legacy-imports-v1'
+
+function boardDraft(id, value) {
+  const key = `chat-draft:${id}`
+  try {
+    if (value === undefined) {
+      const saved = storage?.get(key, '')
+      return typeof saved === 'string' ? saved.slice(0, BOARD_PROMPT_LIMIT) : ''
+    }
+    if (value) storage?.set(key, value.slice(0, BOARD_PROMPT_LIMIT))
+    else storage?.remove(key)
+  } catch { return '' }
+}
 
 function legacyMaps(owner, read = key => JSON.parse(globalThis.localStorage?.getItem(key) || 'null')) {
   if (!owner || owner === '|') return []
@@ -5423,20 +5477,31 @@ async function copyLegacyMap(entry) {
   return storeImportedMap(board, importKey)
 }
 
-function storeImportedMap(board, importKey) {
+function storeImportedMap(board, importKey = null) {
   const selection = $projectScope.get()
   const imported = storage.get(LEGACY_MARKER, {})
-  if (imported[importKey] && $index.get().boards.some(meta => meta.id === imported[importKey])) return false
+  if (importKey && imported[importKey] && $index.get().boards.some(meta => meta.id === imported[importKey])) return false
   writeNow()
   storage.set(boardKey(board.id), board)
   upsertMeta(board)
   storage.set(INDEX_KEY, $index.get())
-  storage.set(LEGACY_MARKER, { ...imported, [importKey]: board.id })
+  if (importKey) storage.set(LEGACY_MARKER, { ...imported, [importKey]: board.id })
   $boardLibrarySelection.set({ boardId: board.id, owner: selection.owner, raw: sidebarProjectId() })
   $board.set(board)
   undoStack = []
   redoStack = []
   return true
+}
+
+function readMapFile(text) {
+  const file = JSON.parse(text)
+  if (file?.format !== 'branchwork-map' || file.version !== 1 || !Array.isArray(file.map?.nodes) || !file.map.nodes.some(node => node?.id === MIND_ROOT)) return null
+  const name = clean(file.name, 80) || tr('strings.untitledBoard')
+  const map = restoreMindMap(file.map, name)
+  if (!map) return null
+  // A file cannot reference images or a chat belonging to another local map.
+  return { name, map: { ...map, nodes: map.nodes.map(({ image: _image, ...node }) => node) },
+    draft: typeof file.draft === 'string' ? file.draft.slice(0, BOARD_PROMPT_LIMIT) : '' }
 }
 
 function MapHeader({ board, chatOpen, onChat }) {
@@ -5450,6 +5515,7 @@ function MapHeader({ board, chatOpen, onChat }) {
   const [discovered, setDiscovered] = useState([])
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState('')
+  const mapFile = useRef(null)
   const close = useCallback(() => { setMenu(null); setError('') }, [])
   useOutside(Boolean(menu), close)
   useEffect(() => { close(); setRenaming(false) }, [board.id, projects.owner, close])
@@ -5488,6 +5554,24 @@ function MapHeader({ board, chatOpen, onChat }) {
     catch (failure) { setError(errorText(failure)) }
     finally { setImporting(false) }
   }
+  const openFile = async event => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || importing) return
+    setImporting(true)
+    setError('')
+    const owner = backendKey()
+    try {
+      const read = file.size <= 2 * 1024 * 1024 ? readMapFile(await file.text()) : null
+      if (!read) throw new Error(t('branchwork.invalidFile'))
+      if (!storage || !isCurrentBoardContext(board, owner)) return
+      const scope = board.scope || projectForNewBoard()
+      const recovered = { ...mapBoard(read.name), ...(scope ? { scope } : {}), mindMap: read.map }
+      if (read.draft) boardDraft(recovered.id, read.draft)
+      storeImportedMap(recovered)
+    } catch { setError(t('branchwork.invalidFile')) }
+    finally { setImporting(false) }
+  }
   const toggle = (id, label, active = false) => jsx('button', { 'data-menu-trigger': true, type: 'button', className: 'bw-header-button', 'aria-expanded': active, onClick: () => open(id), children: label })
   const button = (label, action, extra = {}) => jsx('button', { type: 'button', onClick: action, ...extra, children: label })
   const title = board.mindMap.nodes[0].title || board.name
@@ -5516,7 +5600,9 @@ function MapHeader({ board, chatOpen, onChat }) {
       jsx('input', { type: 'search', autoFocus: true, className: 'brw-chat-search', 'aria-label': t('strings.boardSearch'), placeholder: t('strings.boardSearch'), value: search, onChange: event => setSearch(event.target.value) }),
       jsxs('div', { className: 'bw-library-actions', children: [
         button(t('branchwork.new'), () => { close(); createBoard() }),
-        button(t('branchwork.renameMap'), () => { close(); setRenaming(true) })
+        button(t('branchwork.renameMap'), () => { close(); setRenaming(true) }),
+        button(t('branchwork.openFile'), () => mapFile.current?.click(), { disabled: importing }),
+        jsx('input', { type: 'file', accept: '.json,application/json', hidden: true, ref: mapFile, onChange: event => void openFile(event) })
       ] }),
       savedMaps.length ? jsx('h3', { children: t('branchwork.savedMaps') }) : null,
       ...savedMaps.map(meta => jsxs('button', { type: 'button', className: 'bw-library-map', 'aria-current': meta.id === board.id ? 'true' : undefined, onClick: () => choose(meta), children: [

@@ -12,7 +12,7 @@ function load() {
   }
   const context = { atom, URL, host: { state: { connectionId: atom('local'), profile: atom('work') } } }
   const script = source.replace(/^import .*$/gm, '').replace('export default {', 'globalThis.plugin = {') +
-    '\nglobalThis.maps = { addMindBranches, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply, matchesLibrary };'
+    '\nglobalThis.maps = { addMindBranches, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply, matchesLibrary, boardWaitFailure, submittedBoardReply, readMapFile };'
   vm.runInNewContext(script, context)
   return context
 }
@@ -132,4 +132,37 @@ test('map search matches case-insensitive terms spread across map, project and c
   const { maps } = load()
   assert.equal(maps.matchesLibrary(' Market  оператор ', 'Marketplace · Демо', 'Проект', 'Оператор'), true)
   assert.equal(maps.matchesLibrary('Market missing', 'Marketplace · Демо', 'Проект', 'Оператор'), false)
+})
+
+test('a long board turn can keep working past 150s and respects inactivity and hard limits', () => {
+  const { maps } = load()
+  assert.equal(maps.boardWaitFailure(0, 0, 151_300), '')
+  assert.equal(maps.boardWaitFailure(0, 0, 300_000), 'boardChat.idle')
+  assert.equal(maps.boardWaitFailure(0, 299_000, 310_000), '')
+  assert.equal(maps.boardWaitFailure(0, 899_000, 900_000), 'boardChat.total')
+})
+
+test('stored reply recovery matches the request and ignores truncated map JSON', () => {
+  const { maps } = load()
+  const ask = { role: 'user', text: 'Build this map' }
+  const full = '{"answer":"Use braces {here}","cards":[]}\nExtra {unstructured text}'
+  const truncated = '{"answer":"Building","edit":true,"cards":[{"ref":"child","title":"Part A"},'
+  assert.equal(maps.submittedBoardReply([ask, { role: 'assistant', text: full }], ask.text), full)
+  assert.equal(maps.submittedBoardReply([ask, { role: 'assistant', text: full }], 'A different request'), '')
+  assert.equal(maps.submittedBoardReply([ask, { role: 'assistant', text: truncated }], ask.text), '')
+  assert.throws(() => maps.boardChatReply(truncated), /before finishing/)
+})
+
+test('a local recovery file restores graph and draft without using foreign image or chat pointers', () => {
+  const { maps } = load()
+  const fixture = { format: 'branchwork-map', version: 1, name: 'Recovered', draft: 'Original request', chat: { id: 'foreign' }, map: {
+    nodes: [{ id: 'root', title: 'Recovered' }, { id: 'a', parentId: 'root', title: 'Card', image: { id: 'image-abc123' } }],
+    relations: [{ from: 'root', to: 'a', kind: 'flow' }]
+  } }
+  const parsed = maps.readMapFile(JSON.stringify(fixture))
+  assert.equal(parsed.map.nodes.length, 2)
+  assert.equal(parsed.map.relations.length, 1)
+  assert.equal(parsed.map.nodes[1].image, undefined)
+  assert.equal(parsed.draft, fixture.draft)
+  assert.equal(parsed.chat, undefined)
 })
