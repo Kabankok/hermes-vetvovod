@@ -247,6 +247,9 @@ const MESSAGES = {
     'appearance.icon': 'Card icon',
     'appearance.noFill': 'No fill',
     'appearance.noIcon': 'No icon',
+    'appearance.contrast': 'Contrast',
+    'appearance.soft': 'Softer',
+    'appearance.vivid': 'Brighter',
     'tone.slate': 'Slate',
     'tone.sand': 'Sand',
     'tone.honey': 'Honey',
@@ -357,6 +360,22 @@ const MESSAGES = {
     'sticker.safety': 'Safety',
     'sticker.sales': 'Sales',
     'sticker.spark': 'Spark',
+    'sticker.question': 'Question',
+    'sticker.blocker': 'Blocked',
+    'sticker.priority': 'Priority',
+    'sticker.next': 'Next step',
+    'sticker.bookmark': 'Bookmark',
+    'sticker.file': 'File',
+    'sticker.link': 'Link',
+    'sticker.folder': 'Folder',
+    'sticker.lock': 'Lock',
+    'sticker.database': 'Database',
+    'sticker.code': 'Code',
+    'sticker.workflow': 'Workflow',
+    'sticker.experiment': 'Experiment',
+    'sticker.puzzle': 'Puzzle',
+    'sticker.package': 'Package',
+    'sticker.receipt': 'Receipt',
     'sticker.star': 'Star',
     'sticker.talk': 'Talk',
     'sticker.target': 'Target',
@@ -705,6 +724,9 @@ const MESSAGES = {
     'appearance.icon': '卡片图标',
     'appearance.noFill': '无填充',
     'appearance.noIcon': '无图标',
+    'appearance.contrast': '对比度',
+    'appearance.soft': '柔和',
+    'appearance.vivid': '鲜明',
     'tone.slate': '石板灰',
     'tone.sand': '沙色',
     'tone.honey': '蜂蜜黄',
@@ -815,6 +837,22 @@ const MESSAGES = {
     'sticker.safety': '安全',
     'sticker.sales': '销售',
     'sticker.spark': '火花',
+    'sticker.question': '问题',
+    'sticker.blocker': '阻塞',
+    'sticker.priority': '优先级',
+    'sticker.next': '下一步',
+    'sticker.bookmark': '书签',
+    'sticker.file': '文件',
+    'sticker.link': '链接',
+    'sticker.folder': '文件夹',
+    'sticker.lock': '锁定',
+    'sticker.database': '数据库',
+    'sticker.code': '代码',
+    'sticker.workflow': '工作流程',
+    'sticker.experiment': '实验',
+    'sticker.puzzle': '拼图',
+    'sticker.package': '包裹',
+    'sticker.receipt': '收据',
     'sticker.star': '星星',
     'sticker.talk': '对话',
     'sticker.target': '靶心',
@@ -1081,6 +1119,9 @@ const MESSAGES = {
     'appearance.icon': 'Значок карточки',
     'appearance.noFill': 'Без заливки',
     'appearance.noIcon': 'Без значка',
+    'appearance.contrast': 'Контраст',
+    'appearance.soft': 'Мягче',
+    'appearance.vivid': 'Ярче',
     'tone.slate': 'Сланцевый',
     'tone.sand': 'Песочный',
     'tone.honey': 'Медовый',
@@ -1190,6 +1231,22 @@ const MESSAGES = {
     "sticker.safety": "Безопасность",
     "sticker.sales": "Продажи",
     "sticker.spark": "Искра",
+    'sticker.question': 'Вопрос',
+    'sticker.blocker': 'Заблокировано',
+    'sticker.priority': 'Приоритет',
+    'sticker.next': 'Следующий шаг',
+    'sticker.bookmark': 'Закладка',
+    'sticker.file': 'Файл',
+    'sticker.link': 'Ссылка',
+    'sticker.folder': 'Папка',
+    'sticker.lock': 'Замок',
+    'sticker.database': 'База данных',
+    'sticker.code': 'Код',
+    'sticker.workflow': 'Рабочий процесс',
+    'sticker.experiment': 'Эксперимент',
+    'sticker.puzzle': 'Пазл',
+    'sticker.package': 'Посылка',
+    'sticker.receipt': 'Чек',
     "sticker.star": "Звезда",
     "sticker.talk": "Разговор",
     "sticker.target": "Цель",
@@ -1515,6 +1572,7 @@ const TONE_ORDER = [
   'paper', 'slate', 'sand', 'butter', 'honey', 'peach', 'coral', 'pink',
   'orchid', 'lilac', 'indigo', 'sky', 'teal', 'mint', 'sage', 'lime'
 ]
+const DEFAULT_CARD_CONTRAST = 50
 const INK = 'hsl(232 26% 17%)'
 const HERMES_HUE = 41
 
@@ -1525,6 +1583,19 @@ const HERMES_HUE = 41
 let seq = 0
 const uid = prefix => `${prefix}${(seq += 1).toString(36)}${Math.random().toString(36).slice(2, 7)}`
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value))
+const cardContrast = value => Number.isFinite(value) ? clamp(Math.round(value), 0, 100) : DEFAULT_CARD_CONTRAST
+
+function appearanceColor(base, muted, vivid, contrast, vividMix = 68) {
+  const offset = (contrast - DEFAULT_CARD_CONTRAST) / DEFAULT_CARD_CONTRAST
+  if (!offset) return base
+  const target = offset < 0 ? muted : vivid
+  return `color-mix(in srgb, ${base}, ${target} ${Math.round(Math.abs(offset) * (offset < 0 ? 72 : vividMix))}%)`
+}
+
+function cardFill(tone, contrast) {
+  const { paper, edge } = TONES[tone]
+  return appearanceColor(paper, 'hsl(220 13% 96%)', edge, contrast, 48)
+}
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms))
 const clean = (value, limit) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, limit)
 
@@ -1765,13 +1836,64 @@ const STICKERS = {
     line: 'M9 4a5 5 0 1 0 4 8l6 6 1-2-2-2 1-1-4-4A5 5 0 0 0 9 4Z M9 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z' },
   spark: { hue: 285, label: 'sticker.spark',
     inlay: 'M10 4q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7Z',
-    line: 'M10 4q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7Z M18 15q.5 3 3 3.5-2.5.5-3 3.5-.5-3-3-3.5 2.5-.5 3-3.5Zm0-11v4m-2-2h4' }
+    line: 'M10 4q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7Z M18 15q.5 3 3 3.5-2.5.5-3 3.5-.5-3-3-3.5 2.5-.5 3-3.5Zm0-11v4m-2-2h4' },
+  question: { hue: 213, label: 'sticker.question',
+    inlay: 'M12 3 21 12 12 21 3 12Z',
+    line: 'M12 3 21 12 12 21 3 12ZM9.7 9a2.3 2.3 0 1 1 3.2 2.1q-.9.4-.9 1.6m0 2.5v.1' },
+  blocker: { hue: 354, label: 'sticker.blocker',
+    inlay: 'M8 4h8l4 4v8l-4 4H8l-4-4V8Z',
+    line: 'M8 4h8l4 4v8l-4 4H8l-4-4V8Zm1 5 6 6m0-6-6 6' },
+  priority: { hue: 19, label: 'sticker.priority',
+    inlay: 'M5 9l7-6 7 6v3l-7-5-7 5Z',
+    line: 'M5 9l7-6 7 6v3l-7-5-7 5Zm1 8 6-5 6 5m-6 0v4' },
+  next: { hue: 158, label: 'sticker.next',
+    inlay: 'M9 5l8 7-8 7v-4H4V9h5Z',
+    line: 'M9 5l8 7-8 7v-4H4V9h5Zm11 1v12' },
+  bookmark: { hue: 326, label: 'sticker.bookmark',
+    inlay: 'M7 4h10q1 0 1 1v15l-6-4-6 4V5q0-1 1-1Z',
+    line: 'M7 4h10q1 0 1 1v15l-6-4-6 4V5q0-1 1-1Zm2 5h6m-6 3h4' },
+  file: { hue: 209, label: 'sticker.file',
+    inlay: 'M13 3v6h6Z',
+    line: 'M6 3h7l6 6v11q0 1-1 1H6q-1 0-1-1V4q0-1 1-1Zm7 0v6h6M8 13h8m-8 4h6' },
+  link: { hue: 181, label: 'sticker.link',
+    inlay: 'M9 10 5 14a3 3 0 0 0 4 4l4-4Z',
+    line: 'M10 8l3-3a4 4 0 0 1 6 6l-3 3m-2 2-3 3a4 4 0 0 1-6-6l3-3m1 5 6-6' },
+  folder: { hue: 43, label: 'sticker.folder',
+    inlay: 'M5 9h15q1 0 1 1l-2 8H5Z',
+    line: 'M4 19V6q0-1 1-1h5l2 3h7q1 0 1 1m-15 1h15q1 0 1 1l-2 8H4Z' },
+  lock: { hue: 224, label: 'sticker.lock',
+    inlay: 'M6 10h12q1 0 1 1v8q0 1-1 1H6q-1 0-1-1v-8q0-1 1-1Z',
+    line: 'M8 10V7a4 4 0 0 1 8 0v3M6 10h12q1 0 1 1v8q0 1-1 1H6q-1 0-1-1v-8q0-1 1-1Zm6 4v3' },
+  database: { hue: 269, label: 'sticker.database',
+    inlay: 'M12 4a8 3 0 1 0 0 6 8 3 0 0 0 0-6Z',
+    line: 'M12 4a8 3 0 1 0 0 6 8 3 0 0 0 0-6ZM4 7v10c0 1.7 3.6 3 8 3s8-1.3 8-3V7M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3' },
+  code: { hue: 235, label: 'sticker.code',
+    inlay: 'M5 5h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Z',
+    line: 'M5 5h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm3 4-3 3 3 3m8-6 3 3-3 3m-3-7-2 8' },
+  workflow: { hue: 163, label: 'sticker.workflow',
+    inlay: 'M9 3h6v5H9ZM3 16h6v5H3Zm12 0h6v5h-6Z',
+    line: 'M9 3h6v5H9ZM3 16h6v5H3Zm12 0h6v5h-6ZM12 8v4m-6 4v-4h12v4' },
+  experiment: { hue: 281, label: 'sticker.experiment',
+    inlay: 'M8 13h8l4 6q.7 1-1 1H5q-1.7 0-1-1Z',
+    line: 'M9 4h6m-5 0v5l-6 10q-.6 1 1 1h14q1.6 0 1-1L14 9V4m-6 9h8m-6 4h.1m3-2h.1' },
+  puzzle: { hue: 124, label: 'sticker.puzzle',
+    inlay: 'M5 5h5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v5h-5a2 2 0 1 0-4 0H5v-5a2 2 0 1 0 0-4Z',
+    line: 'M5 5h5a2 2 0 1 1 4 0h5v5a2 2 0 1 0 0 4v5h-5a2 2 0 1 0-4 0H5v-5a2 2 0 1 0 0-4Z' },
+  package: { hue: 30, label: 'sticker.package',
+    inlay: 'M12 12 4 8v9l8 4Z',
+    line: 'M12 3 20 8v9l-8 4-8-4V8Zm0 9L4 8m8 4 8-4m-8 4v9M8 5.5l8 4.5v3' },
+  receipt: { hue: 196, label: 'sticker.receipt',
+    inlay: 'M6 4h12v16l-3-2-3 2-3-2-3 2Z',
+    line: 'M6 4h12v16l-3-2-3 2-3-2-3 2Zm3 5h6m-6 4h6m-6 3h2' }
 }
 const STICKER_NAMES = Object.keys(STICKERS)
 
-function Sticker({ name, size, decorative = false }) {
+function Sticker({ name, size, contrast = DEFAULT_CARD_CONTRAST, decorative = false }) {
   const sticker = STICKERS[name]
   if (!sticker) return null
+  const { hue } = sticker
+  const enamel = appearanceColor(`hsl(${hue} 67% 84%)`, 'hsl(220 13% 96%)', `hsl(${hue} 88% 65%)`, contrast)
+  const inlay = appearanceColor(`hsl(${hue} 76% 57% / .55)`, 'hsl(220 18% 72% / .26)', `hsl(${hue} 86% 54% / .66)`, contrast)
 
   return jsxs('svg', {
     'aria-hidden': decorative || undefined,
@@ -1780,10 +1902,10 @@ function Sticker({ name, size, decorative = false }) {
     width: size, height: size, viewBox: '0 0 32 32',
     children: [
       jsx('path', { d: 'M9 2h13l8 8v13a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7V9a7 7 0 0 1 7-7Z',
-        fill: `hsl(${sticker.hue} 67% 84%)`, stroke: `hsl(${sticker.hue} 40% 43% / .72)` }),
+        fill: enamel, stroke: `hsl(${hue} 40% 43% / .72)` }),
       jsx('path', { d: 'M22 2v5a3 3 0 0 0 3 3h5Z', fill: 'hsl(0 0% 100% / .55)' }),
       jsxs('g', { transform: 'translate(4 4)', children: [
-        jsx('path', { d: sticker.inlay, fill: `hsl(${sticker.hue} 76% 57% / .55)` }),
+        jsx('path', { d: sticker.inlay, fill: inlay }),
         jsx('path', { d: sticker.line, fill: 'none', stroke: INK, strokeWidth: 1.65, strokeLinecap: 'round', strokeLinejoin: 'round' })
       ] })
     ]
@@ -1875,6 +1997,7 @@ function restoreMindMap(value, fallbackTitle) {
     image: restoreMindImage(node?.image),
     note: typeof node?.note === 'string' ? node.note.trim().slice(0, 600) : '',
     tone: TONE_ORDER.includes(node?.tone) ? node.tone : '',
+    contrast: cardContrast(node?.contrast),
     sticker: STICKER_NAMES.includes(node?.sticker) ? node.sticker : '',
     type: MIND_CARD_TYPES.includes(node?.type) ? node.type : typeof node?.title === 'string' && MIND_PROJECT_FILES.some(file => node.title.startsWith(file)) ? 'source' : 'branch',
     outline: Object.hasOwn(MIND_OUTLINES, node?.outline) ? node.outline : '',
@@ -2074,6 +2197,7 @@ function mindCardPatch(card) {
   if (MIND_CARD_TYPES.includes(card.type)) patch.type = card.type
   if (typeof card.step === 'boolean') patch.step = card.step
   if (card.tone === '' || TONE_ORDER.includes(card.tone)) patch.tone = card.tone
+  if (Number.isFinite(card.contrast)) patch.contrast = cardContrast(card.contrast)
   if (card.outline === '' || Object.hasOwn(MIND_OUTLINES, card.outline)) patch.outline = card.outline
   if (card.sticker === '' || STICKER_NAMES.includes(card.sticker)) patch.sticker = card.sticker
   if (Array.isArray(card.sources)) {
@@ -3272,7 +3396,7 @@ const CSS = `
 .brw-mind-tree { position: relative; transform-origin: top left; }
 .brw-mind-tree .brw-mind-label { cursor: grab; display: flex; align-items: center; gap: 6px; }
 .brw-mind-title-block { min-width: 0; flex: 1; }
-.brw-mind-title-block small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; opacity: .78; }
+.brw-mind-title-block small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; opacity: var(--bw-card-note-opacity, .78); }
 .brw-mind-scroll[data-pen="true"], .brw-mind-scroll[data-pen="true"] button { cursor: crosshair; }
 .brw-mind-lasso { position: absolute; pointer-events: none; border: 1px solid hsl(${HERMES_HUE} 92% 56%); background: hsl(${HERMES_HUE} 92% 56% / .12); }
 .brw-mind-scroll .brw-mind-ink { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
@@ -3516,7 +3640,13 @@ const CSS = `
 .brw-model-pick select:focus-visible { outline: 2px solid hsl(${HERMES_HUE} 85% 48%); outline-offset: 1px; }
 .brw-model-pick small, .brw-model-note { display: block; color: var(--ui-text-tertiary); font: 11.5px/1.4 var(--font-sans, system-ui); }
 .brw-model-note { padding: 2px 8px 6px; }
-.bw-appearance { max-height: min(61vh, 430px); padding: 8px 14px 14px; overflow-y: auto; }
+.bw-appearance { max-height: min(68vh, 560px); padding: 8px 14px 14px; overflow-y: auto; }
+.bw-appearance-contrast { display: grid; gap: 5px; padding: 9px 10px 7px; border: 1px solid var(--ui-stroke-tertiary); border-radius: 9px; background: var(--ui-surface-secondary); }
+.bw-appearance-contrast-title, .bw-appearance-contrast-ends { display: flex; justify-content: space-between; gap: 8px; color: var(--ui-text-secondary); font-size: 11px; }
+.bw-appearance-contrast-title { align-items: baseline; font-size: 12px; }
+.bw-appearance-contrast-title span { font-variant-numeric: tabular-nums; }
+.bw-appearance-contrast input { width: 100%; margin: 0; height: 17px; accent-color: var(--bw-accent-text); cursor: ew-resize; }
+.bw-appearance-contrast input:focus-visible { outline: 2px solid var(--bw-accent-text); outline-offset: 3px; border-radius: 3px; }
 .bw-appearance-group + .bw-appearance-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-stroke-tertiary); }
 .bw-appearance-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .bw-appearance-heading strong { color: var(--ui-text-secondary); font-size: 12px; font-weight: 650; }
@@ -4198,20 +4328,41 @@ async function openMindSource(board, value) {
 
 function CardAppearance({ node, onPatch }) {
   const t = usePluginI18n('branchwork')
+  const contrast = cardContrast(node.contrast)
+  const contrastDrag = useRef(null)
+  const endDrag = () => { contrastDrag.current = null }
+  const changeContrast = event => {
+    const value = event.currentTarget.valueAsNumber
+    onPatch({ contrast: value }, { undo: contrastDrag.current !== 'changed' })
+    if (contrastDrag.current) contrastDrag.current = 'changed'
+  }
 
   return jsxs('div', { className: 'bw-appearance', children: [
+    jsxs('label', { className: 'bw-appearance-contrast bw-appearance-group', children: [
+      jsxs('span', { className: 'bw-appearance-contrast-title', children: [
+        jsx('strong', { children: t('appearance.contrast') }),
+        jsx('span', { 'aria-hidden': true, children: contrast + '%' })
+      ] }),
+      jsx('input', { type: 'range', min: 0, max: 100, step: 1, value: contrast,
+        'aria-label': t('appearance.contrast'), 'aria-valuetext': contrast + '%',
+        onChange: changeContrast, onPointerDown: () => { contrastDrag.current = 'start' },
+        onPointerUp: endDrag, onPointerCancel: endDrag, onLostPointerCapture: endDrag, onBlur: endDrag
+      }),
+      jsxs('span', { className: 'bw-appearance-contrast-ends', 'aria-hidden': true,
+        children: [jsx('span', { children: t('appearance.soft') }), jsx('span', { children: t('appearance.vivid') })] })
+    ] }),
     jsxs('section', { className: 'bw-appearance-group', 'aria-label': t('appearance.fill'), children: [
       jsxs('header', { className: 'bw-appearance-heading', children: [
         jsx('strong', { children: t('appearance.fill') }),
         jsx('button', { type: 'button', disabled: !node.tone, onClick: () => onPatch({ tone: '' }), children: t('appearance.noFill') })
       ] }),
       jsx('div', { className: 'bw-appearance-grid', children: TONE_ORDER.map(tone => {
-        const { labelKey, paper, edge } = TONES[tone]
+        const { labelKey, edge } = TONES[tone]
         const label = t(labelKey)
         const pressed = node.tone === tone
         return jsx('button', { type: 'button', title: label, 'aria-label': label, 'aria-pressed': pressed,
           onClick: () => onPatch({ tone: pressed ? '' : tone }),
-          children: jsx('span', { className: 'bw-appearance-paper', style: { backgroundColor: paper, borderColor: edge } })
+          children: jsx('span', { className: 'bw-appearance-paper', style: { backgroundColor: cardFill(tone, contrast), borderColor: edge } })
         }, tone)
       }) })
     ] }),
@@ -4225,7 +4376,7 @@ function CardAppearance({ node, onPatch }) {
         const pressed = node.sticker === name
         return jsx('button', { type: 'button', title: label, 'aria-label': label, 'aria-pressed': pressed,
           onClick: () => onPatch({ sticker: pressed ? '' : name }),
-          children: jsx(Sticker, { name, size: 33, decorative: true })
+          children: jsx(Sticker, { name, size: 33, contrast, decorative: true })
         }, name)
       }) })
     ] })
@@ -4686,7 +4837,12 @@ function MindMap({ board, onAsk, imageSignal }) {
     saveMindMap(board.id, { ...map, collapsed }, { undo: false })
   }
 
-  const styleBranches = patch => saveMindMap(board.id, { ...map, nodes: map.nodes.map(node => marked.has(node.id) ? { ...node, ...patch } : node) })
+  const styleBranches = (patch, options) => {
+    const current = $board.get()
+    if (current.id !== board.id) return
+    const nodes = current.mindMap.nodes.map(node => marked.has(node.id) ? { ...node, ...patch } : node)
+    saveMindMap(board.id, { ...current.mindMap, nodes }, options)
+  }
   const patchCard = patch => {
     const current = $board.get()
     if (current.id !== board.id || !current.mindMap) return
@@ -5022,6 +5178,8 @@ function MindMap({ board, onAsk, imageSignal }) {
             lasso ? jsx('div', { className: 'brw-mind-lasso', style: { left: lasso.x, top: lasso.y, width: lasso.w, height: lasso.h } }) : null,
             ...layout.positions.map(node => {
               const ref = mindSources(node, board.scope)[0]
+              const contrast = cardContrast(node.contrast)
+              const tone = node.tone || (node.type === 'note' && contrast !== DEFAULT_CARD_CONTRAST ? 'butter' : '')
               return jsxs('div', {
               className: 'brw-mind-node', 'data-root': node.id === MIND_ROOT, 'data-type': node.type || 'branch', 'data-connected': connections && connected.has(node.id), 'data-image': Boolean(node.image),
               'data-card-id': node.id, 'data-side': node.side < 0 ? 'left' : 'right', 'data-muted': Boolean(focusNodes && !focusNodes.has(node.id)), 'data-sticky-target': stickyTarget === node.id,
@@ -5034,9 +5192,11 @@ function MindMap({ board, onAsk, imageSignal }) {
                   onKeyDown: event => { if (event.key === 'ContextMenu' || (event.shiftKey && event.key === 'F10')) openCardMenu(event, node, true) },
                   onDoubleClick: () => { if (tool === 'select') { select(node.id); openForm('rename', node) } },
                   ref: node.id === selected.id ? selectedElement : null,
-                  style: { ...(node.tone ? { background: TONES[node.tone].paper, color: INK } : {}), ...(node.outline ? { borderColor: MIND_OUTLINES[node.outline], borderWidth: 2 } : {}) },
+                  style: { ...(tone ? { background: cardFill(tone, contrast), color: INK,
+                    '--bw-card-note-opacity': .78 + Math.max(0, contrast - DEFAULT_CARD_CONTRAST) * .004 } : {}),
+                    ...(node.outline ? { borderColor: MIND_OUTLINES[node.outline], borderWidth: 2 } : {}) },
                   title: [node.title, node.note].filter(Boolean).join('\n'), type: 'button', children: [
-                    node.sticker ? jsx(Sticker, { name: node.sticker, size: 22 }) : null,
+                    node.sticker ? jsx(Sticker, { name: node.sticker, size: 22, contrast }) : null,
                     !node.sticker && (node.type === 'check' || node.type === 'source') ? jsx('span', { className: 'brw-mind-type-icon', children: jsx(Line, { name: node.type === 'check' ? 'check' : 'link' }) }) : null,
                     jsxs('span', { className: 'brw-mind-title-block', children: [jsx('span', { className: 'brw-mind-title', children: node.title }), node.note ? jsx('small', { children: node.note }) : null] }),
                     finishedSteps.has(node.id) || route.next?.id === node.id ? jsx('span', { className: 'brw-mind-route-badge', title: t(finishedSteps.has(node.id) ? 'mind.routeDone' : 'mind.routeNext'), children: finishedSteps.has(node.id) ? '✓' : '→' }) : null
@@ -5093,6 +5253,7 @@ function boardChatBrief(board, message, nodeId, selection, context = null, discu
   const notes = board.mindMap.nodes.map(node => ({ id: node.id, parentId: node.parentId, title: node.title, type: node.type,
     ...(node.note ? { note: node.note } : {}), ...(node.step ? { step: true } : {}), ...(node.sources?.length ? { sources: node.sources.slice(0, 8) } : {}),
     ...(node.tone ? { tone: node.tone } : {}), ...(node.outline ? { outline: node.outline } : {}), ...(node.sticker ? { sticker: node.sticker } : {}),
+    ...(cardContrast(node.contrast) !== DEFAULT_CARD_CONTRAST ? { contrast: node.contrast } : {}),
     ...(node.image ? { hasImage: true } : {}) }))
 
   return [
@@ -5106,13 +5267,13 @@ function boardChatBrief(board, message, nodeId, selection, context = null, discu
       'Vetvovod controls: left click selects, double click renames, right click opens card actions. There are plus buttons on both edges of the root. The layout selector has both sides, right only and free placement. The left toolbar has sticky notes: pick a color and click a card or an empty spot, then type. Drag the grip to attach or detach. The chat is on the right and can be collapsed. Its image shortcut opens the selected card’s image generation form. The focus control dims other branches. Explain controls accurately and do not claim to click or apply view controls.',
       'When explaining where to click use the localized control labels shown here: ' + JSON.stringify(['mind.card', 'view.leftChild', 'view.rightChild', 'view.layout', 'sticky.tool', 'view.focus', 'assistant.illustrate', 'mind.route'].map(key => tr(key))),
       'Return only JSON: ' + JSON.stringify({ answer: 'brief answer', edit: true,
-        cards: [{ ref: 'new_1', parent: 'existing node id or earlier new ref', title: 'title', side: 'left|right (for root children only)', type: 'branch|note|text|group|check|source', note: 'optional detail', outline: 'optional', sources: ['optional relative project file or web URL'] }],
+        cards: [{ ref: 'new_1', parent: 'existing node id or earlier new ref', title: 'title', side: 'left|right (for root children only)', type: 'branch|note|text|group|check|source', note: 'optional detail', tone: 'optional', outline: 'optional', sticker: 'optional', contrast: 50, sources: ['optional relative project file or web URL'] }],
         relations: [{ from: 'node id or new ref', to: 'node id or new ref', kind: 'flow|dependency|check', label: 'short verb phrase', description: 'optional details' }],
-        updateCards: [{ id: 'existing card id', title: 'optional', note: 'optional', type: 'optional', step: true, tone: 'optional', outline: 'optional', sticker: 'optional', sources: ['optional full list'], collapsed: false }],
+        updateCards: [{ id: 'existing card id', title: 'optional', note: 'optional', type: 'optional', step: true, tone: 'optional', outline: 'optional', sticker: 'optional', contrast: 50, sources: ['optional full list'], collapsed: false }],
         updateLinks: [{ key: 'existing relation key', label: 'optional', description: 'optional', kind: 'optional', reverse: true }],
         removeCards: ['existing card id'], removeLinks: ['existing relation key'] }),
       'Omit irrelevant fields. Use parent first, then children. Omit parent to attach to the current card; use root for a top-level branch. Use flow for steps in order, dependency for A depends on B, check for A checks B. Keep existing identities. Include removals only on explicit request; the user reviews them before anything is removed. For adding a source retain the other explicit sources, for removing omit only the specified source. Use collapsed only to fold/unfold a branch. Use up to 18 cards and 24 relations.',
-      `Available outlines: ${Object.keys(MIND_OUTLINES).join(', ')}. Fill tones: ${TONE_ORDER.join(', ')}. Stickers: ${STICKER_NAMES.join(', ')}. Empty string resets outline, fill or sticker.`
+      `Available outlines: ${Object.keys(MIND_OUTLINES).join(', ')}. Fill tones: ${TONE_ORDER.join(', ')}. Stickers: ${STICKER_NAMES.join(', ')}. Empty string resets outline, fill or sticker. Optional contrast is a number from 0 (soft) to 100 (vivid), with 50 the default. Set it only when requested.`
     ].join('\n') : 'Return only JSON: {"answer":"your answer in Markdown","additions":["optional title or note"]}. Use at most six additions and keep each concise.',
     JSON.stringify({
       board: board.name, project: board.scope?.name || '', description: board.scope?.description || '',

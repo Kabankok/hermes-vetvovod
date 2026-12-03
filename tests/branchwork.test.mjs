@@ -12,7 +12,7 @@ function load() {
   }
   const context = { atom, URL, host: { state: { connectionId: atom('local'), profile: atom('work') } } }
   const script = source.replace(/^import .*$/gm, '').replace('export default {', 'globalThis.plugin = {') +
-    '\nglobalThis.maps = { addMindBranches, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply, matchesLibrary, boardWaitFailure, submittedBoardReply, readMapFile };'
+    '\nglobalThis.maps = { addMindBranches, editMindGraph, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply, matchesLibrary, boardWaitFailure, submittedBoardReply, readMapFile };'
   vm.runInNewContext(script, context)
   return context
 }
@@ -24,6 +24,23 @@ test('registers a single mind-map route in its own plugin namespace', () => {
   assert.equal(maps.mapBoard().mindMap.nodes[0].id, 'root')
   assert.match(source, /const ROUTE = '\/branchwork'/)
   assert.doesNotMatch(source, /function (Canvas|Toolbar|TopBar|Compose)\(/)
+})
+
+test('card contrast defaults on old maps and survives edits and file import', () => {
+  const { maps } = load()
+  const old = maps.mapBoard('Root')
+  const restored = maps.restoreBoard(old)
+  assert.equal(restored.mindMap.nodes[0].contrast, 50)
+
+  const edited = maps.editMindGraph(restored.mindMap, { updateCards: [
+    { id: 'root', tone: 'teal', sticker: 'experiment', contrast: 143 }
+  ] }, 'root')
+  assert.equal(edited.map.nodes[0].contrast, 100)
+  assert.equal(edited.map.nodes[0].sticker, 'experiment')
+  const imported = maps.readMapFile(JSON.stringify({ format: 'branchwork-map', version: 1, name: 'Root', map: edited.map }))
+  assert.equal(imported.map.nodes[0].contrast, 100)
+  assert.equal(imported.map.nodes[0].tone, 'teal')
+  assert.match(maps.boardChatBrief({ ...restored, mindMap: edited.map }, 'Review', 'root', []), /"contrast":100/)
 })
 
 test('legacy library returns only allowed mind maps and keeps the original data intact', () => {
