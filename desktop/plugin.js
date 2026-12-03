@@ -82,7 +82,7 @@ const MESSAGES = {
     'mind.rename': 'Rename branch',
     'mind.mainBranch': 'Add main branch',
     'mind.note': 'Branch description',
-    'mind.branchStyle': 'Branch color and sticker',
+    'mind.branchStyle': 'Card appearance',
     'mind.branchImage': 'Branch picture',
     'mind.deleteBranch': 'Delete branch',
     'mind.deleteSelected': 'Delete selected branches',
@@ -243,6 +243,20 @@ const MESSAGES = {
     'tone.sky': 'Sky',
     'tone.lilac': 'Lilac',
     'tone.paper': 'Paper',
+    'appearance.fill': 'Card fill',
+    'appearance.icon': 'Card icon',
+    'appearance.noFill': 'No fill',
+    'appearance.noIcon': 'No icon',
+    'tone.slate': 'Slate',
+    'tone.sand': 'Sand',
+    'tone.honey': 'Honey',
+    'tone.coral': 'Coral',
+    'tone.pink': 'Pink',
+    'tone.orchid': 'Orchid',
+    'tone.indigo': 'Indigo',
+    'tone.teal': 'Teal',
+    'tone.sage': 'Sage',
+    'tone.lime': 'Lime',
     'group.newTitle': 'New group',
     'activity.starting': 'Starting',
     'ago.justNow': 'just now',
@@ -687,6 +701,20 @@ const MESSAGES = {
     'tone.sky': '天蓝',
     'tone.lilac': '丁香紫',
     'tone.paper': '纸白',
+    'appearance.fill': '卡片底色',
+    'appearance.icon': '卡片图标',
+    'appearance.noFill': '无填充',
+    'appearance.noIcon': '无图标',
+    'tone.slate': '石板灰',
+    'tone.sand': '沙色',
+    'tone.honey': '蜂蜜黄',
+    'tone.coral': '珊瑚红',
+    'tone.pink': '粉红',
+    'tone.orchid': '兰紫',
+    'tone.indigo': '靛蓝',
+    'tone.teal': '蓝绿',
+    'tone.sage': '鼠尾草绿',
+    'tone.lime': '青柠绿',
     'group.newTitle': '未命名分组',
     'activity.starting': '启动中',
     'ago.justNow': '刚刚',
@@ -887,7 +915,7 @@ const MESSAGES = {
     'mind.rename': 'Переименовать ветку',
     'mind.mainBranch': 'Добавить основную ветку',
     'mind.note': 'Описание ветки',
-    'mind.branchStyle': 'Цвет и стикер ветки',
+    'mind.branchStyle': 'Оформление карточки',
     'mind.branchImage': 'Изображение ветки',
     'mind.deleteBranch': 'Удалить ветку',
     'mind.deleteSelected': 'Удалить выбранные ветки',
@@ -1049,6 +1077,20 @@ const MESSAGES = {
     "tone.sky": "Голубой",
     "tone.lilac": "Сиреневый",
     "tone.paper": "Бумажный",
+    'appearance.fill': 'Фон карточки',
+    'appearance.icon': 'Значок карточки',
+    'appearance.noFill': 'Без заливки',
+    'appearance.noIcon': 'Без значка',
+    'tone.slate': 'Сланцевый',
+    'tone.sand': 'Песочный',
+    'tone.honey': 'Медовый',
+    'tone.coral': 'Коралловый',
+    'tone.pink': 'Розовый',
+    'tone.orchid': 'Орхидея',
+    'tone.indigo': 'Индиго',
+    'tone.teal': 'Бирюзовый',
+    'tone.sage': 'Шалфейный',
+    'tone.lime': 'Лаймовый',
     "group.newTitle": "Новая группа",
     "activity.starting": "Запуск",
     "ago.justNow": "только что",
@@ -1457,9 +1499,22 @@ const TONES = {
   mint: { labelKey: 'tone.mint', paper: 'hsl(150 52% 84%)', edge: 'hsl(152 38% 66%)' },
   sky: { labelKey: 'tone.sky', paper: 'hsl(205 86% 88%)', edge: 'hsl(208 62% 72%)' },
   lilac: { labelKey: 'tone.lilac', paper: 'hsl(266 72% 90%)', edge: 'hsl(266 46% 76%)' },
-  paper: { labelKey: 'tone.paper', paper: 'hsl(40 40% 98%)', edge: 'hsl(36 18% 80%)' }
+  paper: { labelKey: 'tone.paper', paper: 'hsl(40 40% 98%)', edge: 'hsl(36 18% 80%)' },
+  slate: { labelKey: 'tone.slate', paper: 'hsl(216.0 20.4% 80.8%)', edge: 'hsl(213.5 16.8% 60.4%)' },
+  sand: { labelKey: 'tone.sand', paper: 'hsl(38.2 40.7% 78.8%)', edge: 'hsl(40.4 26.6% 59.4%)' },
+  honey: { labelKey: 'tone.honey', paper: 'hsl(37.4 100.0% 72.9%)', edge: 'hsl(34.9 66.7% 56.5%)' },
+  coral: { labelKey: 'tone.coral', paper: 'hsl(5.9 100.0% 80.2%)', edge: 'hsl(3.8 60.4% 64.3%)' },
+  pink: { labelKey: 'tone.pink', paper: 'hsl(339.4 100.0% 86.3%)', edge: 'hsl(336.5 56.1% 67.8%)' },
+  orchid: { labelKey: 'tone.orchid', paper: 'hsl(301.1 46.7% 76.5%)', edge: 'hsl(300.0 31.0% 60.2%)' },
+  indigo: { labelKey: 'tone.indigo', paper: 'hsl(232.0 100.0% 83.7%)', edge: 'hsl(231.4 47.2% 65.1%)' },
+  teal: { labelKey: 'tone.teal', paper: 'hsl(177.1 58.3% 71.8%)', edge: 'hsl(176.8 37.8% 50.8%)' },
+  sage: { labelKey: 'tone.sage', paper: 'hsl(110.3 21.4% 71.6%)', edge: 'hsl(108.4 13.7% 55.5%)' },
+  lime: { labelKey: 'tone.lime', paper: 'hsl(74.8 70.2% 76.3%)', edge: 'hsl(73.7 41.1% 56.1%)' }
 }
-const TONE_ORDER = ['butter', 'peach', 'mint', 'sky', 'lilac', 'paper']
+const TONE_ORDER = [
+  'paper', 'slate', 'sand', 'butter', 'honey', 'peach', 'coral', 'pink',
+  'orchid', 'lilac', 'indigo', 'sky', 'teal', 'mint', 'sage', 'lime'
+]
 const INK = 'hsl(232 26% 17%)'
 const HERMES_HUE = 41
 
@@ -1612,275 +1667,125 @@ function lastJsonObject(text, accept = () => true) {
 }
 
 // ---------------------------------------------------------------------------
-// Stickers. Hand-drawn, printed the way a risograph prints: the colour sits a
-// little off the ink line. Each sticker is a round stamp, a nod to Hermes the
-// messenger, drawn in a 64 unit box: `fill` paths take the colour, `ink`
-// paths are the line work.
-// ---------------------------------------------------------------------------
-
+// Card icons share an enamel tile and a 24-unit glyph grid. The names are
+// persisted on cards, so the new artwork also applies to saved maps.
 const STICKERS = {
-  rocket: {
-    hue: 8,
-    label: 'sticker.rocket',
-    fill: ['M32 12c8 6 11 15 9 26H23c-2-11 1-20 9-26Z'],
-    ink: [
-      'M32 12c8 6 11 15 9 26H23c-2-11 1-20 9-26Z',
-      'M23 38l-6 7 8-1M41 38l6 7-8-1',
-      'M28 41c1 5 2 8 4 11 2-3 3-6 4-11',
-      'M32 22a3.5 3.5 0 1 0 0.1 0'
-    ]
-  },
-  flag: {
-    hue: 152,
-    label: 'sticker.flag',
-    fill: ['M22 15c8-4 14 4 22 0v18c-8 4-14-4-22 0Z'],
-    ink: ['M22 52V13', 'M22 15c8-4 14 4 22 0v18c-8 4-14-4-22 0']
-  },
-  calendar: {
-    hue: 205,
-    label: 'sticker.calendar',
-    fill: ['M15 22h34v26a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4Z'],
-    ink: [
-      'M19 17h26a4 4 0 0 1 4 4v27a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4V21a4 4 0 0 1 4-4Z',
-      'M15 27h34',
-      'M24 13v8M40 13v8',
-      'M23 35h3M31 35h3M39 35h3M23 43h3M31 43h3'
-    ]
-  },
-  bulb: {
-    hue: 46,
-    label: 'sticker.idea',
-    fill: ['M32 12a13 13 0 0 1 8 23c-2 2-3 4-3 7H27c0-3-1-5-3-7a13 13 0 0 1 8-23Z'],
-    ink: [
-      'M32 12a13 13 0 0 1 8 23c-2 2-3 4-3 7H27c0-3-1-5-3-7a13 13 0 0 1 8-23Z',
-      'M27 46h10M28 51h8',
-      'M29 30l3 4 3-4'
-    ]
-  },
-  target: {
-    hue: 350,
-    label: 'sticker.target',
-    fill: ['M32 14a18 18 0 1 0 0.1 0Z'],
-    ink: ['M32 14a18 18 0 1 0 0.1 0', 'M32 22a10 10 0 1 0 0.1 0', 'M32 29a3 3 0 1 0 0.1 0', 'M32 32L50 14M44 14h6v6']
-  },
-  coins: {
-    hue: 42,
-    label: 'sticker.money',
-    fill: ['M20 26c0-3 5-5 12-5s12 2 12 5v16c0 3-5 5-12 5s-12-2-12-5Z'],
-    ink: [
-      'M20 26c0 3 5 5 12 5s12-2 12-5-5-5-12-5-12 2-12 5Z',
-      'M20 26v16c0 3 5 5 12 5s12-2 12-5V26',
-      'M20 34c0 3 5 5 12 5s12-2 12-5'
-    ]
-  },
-  truck: {
-    hue: 205,
-    label: 'sticker.delivery',
-    fill: ['M12 22h24v18H12Z', 'M36 28h9l6 6v6H36Z'],
-    ink: ['M12 22h24v18H12Z', 'M36 28h9l6 6v6H36', 'M22 44a4 4 0 1 0 0.1 0M44 44a4 4 0 1 0 0.1 0', 'M39 31h5l3 3h-8Z']
-  },
-  mail: {
-    hue: 14,
-    label: 'sticker.mail',
-    fill: ['M14 20h36v26H14Z'],
-    ink: ['M17 20h30a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3V23a3 3 0 0 1 3-3Z', 'M15 22l17 13 17-13']
-  },
-  search: {
-    hue: 172,
-    label: 'sticker.research',
-    fill: ['M28 14a13 13 0 1 0 0.1 0Z'],
-    ink: ['M28 14a13 13 0 1 0 0.1 0', 'M37 37l12 12', 'M22 25c1-3 3-5 6-5']
-  },
-  warning: {
-    hue: 30,
-    label: 'sticker.risk',
-    fill: ['M32 13l20 35H12Z'],
-    ink: ['M30 14.5a2.3 2.3 0 0 1 4 0l18 31a2.3 2.3 0 0 1-2 3.5H14a2.3 2.3 0 0 1-2-3.5Z', 'M32 26v11', 'M32 43v1']
-  },
-  heart: {
-    hue: 350,
-    label: 'sticker.love',
-    fill: ['M32 49C16 39 13 30 15 24c3-8 13-9 17-2 4-7 14-6 17 2 2 6-1 15-17 25Z'],
-    ink: ['M32 49C16 39 13 30 15 24c3-8 13-9 17-2 4-7 14-6 17 2 2 6-1 15-17 25Z', 'M21 26c1-3 3-4 5-4']
-  },
-  star: {
-    hue: 46,
-    label: 'sticker.star',
-    fill: ['M32 12l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2Z'],
-    ink: ['M32 12l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2Z']
-  },
-  check: {
-    hue: 145,
-    label: 'sticker.done',
-    fill: ['M32 13a19 19 0 1 0 0.1 0Z'],
-    ink: ['M32 13a19 19 0 1 0 0.1 0', 'M23 33l7 7 12-15']
-  },
-  clock: {
-    hue: 220,
-    label: 'sticker.time',
-    fill: ['M32 13a19 19 0 1 0 0.1 0Z'],
-    ink: ['M32 13a19 19 0 1 0 0.1 0', 'M32 21v12l8 5', 'M32 15v3M50 32h-3M32 50v-3M14 32h3']
-  },
-  people: {
-    hue: 266,
-    label: 'sticker.people',
-    fill: ['M14 48c0-8 6-13 12-13s12 5 12 13Z', 'M30 46c1-7 6-11 11-11s11 4 11 11Z'],
-    ink: [
-      'M26 22a6 6 0 1 0 0.1 0',
-      'M14 48c0-8 6-13 12-13s12 5 12 13Z',
-      'M41 22a5 5 0 1 0 0.1 0',
-      'M37 36c2-1 3-1 4-1 5 0 11 4 11 11H39'
-    ]
-  },
-  chart: {
-    hue: 152,
-    label: 'sticker.growth',
-    fill: ['M16 38h7v12h-7Z', 'M28 30h7v20h-7Z', 'M40 22h7v28h-7Z'],
-    ink: ['M16 38h7v12h-7ZM28 30h7v20h-7ZM40 22h7v28h-7Z', 'M14 27l12-9 8 5 14-11', 'M42 12h6v6']
-  },
-  gear: {
-    hue: 220,
-    label: 'sticker.build',
-    fill: ['M32 16l4 1 2-3 5 3-1 4 3 3 4-1 3 5-3 2 1 4-1 4 3 2-3 5-4-1-3 3 1 4-5 3-2-3-4 1-4-1-2 3-5-3 1-4-3-3-4 1-3-5 3-2-1-4 1-4-3-2 3-5 4 1 3-3-1-4 5-3 2 3Z'],
-    ink: [
-      'M32 16l4 1 2-3 5 3-1 4 3 3 4-1 3 5-3 2 1 4-1 4 3 2-3 5-4-1-3 3 1 4-5 3-2-3-4 1-4-1-2 3-5-3 1-4-3-3-4 1-3-5 3-2-1-4 1-4-3-2 3-5 4 1 3-3-1-4 5-3 2 3Z',
-      'M32 25a7 7 0 1 0 0.1 0'
-    ]
-  },
-  trophy: {
-    hue: 42,
-    label: 'sticker.win',
-    fill: ['M22 14h20v10a10 10 0 0 1-20 0Z'],
-    ink: [
-      'M22 14h20v10a10 10 0 0 1-20 0Z',
-      'M22 18h-6c0 6 3 9 7 10M42 18h6c0 6-3 9-7 10',
-      'M32 34v8M24 50h16M26 42h12v8H26Z'
-    ]
-  },
-  pin: {
-    hue: 8,
-    label: 'sticker.place',
-    fill: ['M32 51C22 39 18 32 18 26a14 14 0 0 1 28 0c0 6-4 13-14 25Z'],
-    ink: ['M32 51C22 39 18 32 18 26a14 14 0 0 1 28 0c0 6-4 13-14 25Z', 'M32 21a5 5 0 1 0 0.1 0']
-  },
-  coffee: {
-    hue: 24,
-    label: 'sticker.break',
-    fill: ['M16 26h28v12a12 12 0 0 1-12 12h-4a12 12 0 0 1-12-12Z'],
-    ink: [
-      'M16 26h28v12a12 12 0 0 1-12 12h-4a12 12 0 0 1-12-12Z',
-      'M44 30h3a5 5 0 0 1 0 10h-4',
-      'M25 13c-2 3 2 5 0 8M32 13c-2 3 2 5 0 8'
-    ]
-  },
-  bug: {
-    hue: 145,
-    label: 'sticker.bug',
-    fill: ['M32 22c7 0 11 6 11 14s-4 14-11 14-11-6-11-14 4-14 11-14Z'],
-    ink: [
-      'M32 22c7 0 11 6 11 14s-4 14-11 14-11-6-11-14 4-14 11-14Z',
-      'M27 23c0-4 2-7 5-7s5 3 5 7',
-      'M32 22v28',
-      'M21 32h-6M43 32h6M22 42l-6 4M42 42l6 4M23 25l-5-4M41 25l5-4'
-    ]
-  },
-  gift: {
-    hue: 330,
-    label: 'sticker.gift',
-    fill: ['M15 27h34v8H15Z', 'M18 35h28v15H18Z'],
-    ink: ['M15 27h34v8H15ZM18 35h28v15H18Z', 'M32 27v23', 'M32 27c-4-1-10-4-8-8s7 2 8 8c1-6 6-12 8-8s-4 7-8 8']
-  },
-  megaphone: {
-    hue: 8,
-    label: 'sticker.launch',
-    fill: ['M16 28l26-12v32L16 36Z'],
-    ink: ['M16 28l26-12v32L16 36Z', 'M16 28h-3v8h3', 'M22 38l3 10h5l-2-9', 'M47 26c2 2 2 6 0 8M50 22c4 4 4 12 0 16']
-  },
-  sandal: {
-    hue: 41,
-    label: 'sticker.hermes',
-    fill: ['M15 42c0-12 9-22 22-25 7-2 12 0 14 2-6 1-10 3-13 6 6-1 11 0 13 2-6 1-10 3-12 6 5 0 9 1 11 3-7 2-12 5-17 8-6 4-12 4-18-2Z'],
-    ink: [
-      'M15 42c0-12 9-22 22-25 7-2 12 0 14 2-6 1-10 3-13 6 6-1 11 0 13 2-6 1-10 3-12 6 5 0 9 1 11 3-7 2-12 5-17 8-6 4-12 4-18-2Z',
-      'M21 38c4-7 10-12 17-15M25 41c4-5 9-8 14-10M29 44c3-3 7-5 11-6'
-    ]
-  },
-  chat: {
-    hue: 205,
-    label: 'sticker.talk',
-    fill: ['M14 18h36v22H30l-10 9v-9h-6Z'],
-    ink: ['M17 18h30a3 3 0 0 1 3 3v16a3 3 0 0 1-3 3H30l-10 9v-9h-3a3 3 0 0 1-3-3V21a3 3 0 0 1 3-3Z', 'M22 26h20M22 32h12']
-  },
-  plane: {
-    hue: 205,
-    label: 'sticker.travel',
-    fill: ['M10 30l44-18-14 40-10-14Z'],
-    ink: ['M10 30l44-18-14 40-10-14Z', 'M54 12L30 38M30 38v12l7-8']
-  },
-  camera: {
-    hue: 266,
-    label: 'sticker.media',
-    fill: ['M12 22h40v26H12Z'],
-    ink: ['M16 22h6l3-5h14l3 5h6a4 4 0 0 1 4 4v18a4 4 0 0 1-4 4H16a4 4 0 0 1-4-4V26a4 4 0 0 1 4-4Z', 'M32 28a7 7 0 1 0 0.1 0']
-  },
-  book: {
-    hue: 14,
-    label: 'sticker.docs',
-    fill: ['M12 18c7-3 14-3 20 1v30c-6-4-13-4-20-1Z', 'M52 18c-7-3-14-3-20 1v30c6-4 13-4 20-1Z'],
-    ink: ['M12 18c7-3 14-3 20 1v30c-6-4-13-4-20-1Z', 'M52 18c-7-3-14-3-20 1v30c6-4 13-4 20-1Z', 'M17 27c3-1 7-1 10 0M17 34c3-1 7-1 10 0M37 27c3-1 7-1 10 0']
-  },
-  cart: {
-    hue: 152,
-    label: 'sticker.sales',
-    fill: ['M18 22h32l-4 16H22Z'],
-    ink: ['M10 16h5l7 22h24l4-16H18', 'M25 46a3 3 0 1 0 0.1 0M43 46a3 3 0 1 0 0.1 0']
-  },
-  shield: {
-    hue: 220,
-    label: 'sticker.safety',
-    fill: ['M32 12l18 6v12c0 11-7 18-18 22-11-4-18-11-18-22V18Z'],
-    ink: ['M32 12l18 6v12c0 11-7 18-18 22-11-4-18-11-18-22V18Z', 'M24 31l6 6 10-12']
-  },
-  key: {
-    hue: 42,
-    label: 'sticker.access',
-    fill: ['M22 24a9 9 0 1 0 0.1 0Z'],
-    ink: ['M22 24a9 9 0 1 0 0.1 0', 'M31 33h21M45 33v7M51 33v5']
-  },
-  spark: {
-    hue: 266,
-    label: 'sticker.spark',
-    fill: ['M32 12c2 11 6 16 17 18-11 2-15 7-17 18-2-11-6-16-17-18 11-2 15-7 17-18Z'],
-    ink: ['M32 12c2 11 6 16 17 18-11 2-15 7-17 18-2-11-6-16-17-18 11-2 15-7 17-18Z', 'M48 44c1 3 2 4 5 5-3 1-4 2-5 5-1-3-2-4-5-5 3-1 4-2 5-5Z']
-  }
+  rocket: { hue: 12, label: 'sticker.rocket',
+    inlay: 'M8 16c.2-6 4.8-11.3 12-12-.7 7.2-6 11.8-12 12Z',
+    line: 'M8 16c.2-6 4.8-11.3 12-12-.7 7.2-6 11.8-12 12Z M9 10l-4 1-2 4h5m8-1-1 5-4 2v-5M7 17l-3 3m11-12a1.5 1.5 0 1 0 .01 0Z' },
+  flag: { hue: 155, label: 'sticker.flag',
+    inlay: 'M7 5h12l-3 4 3 4H7Z',
+    line: 'M7 5h12l-3 4 3 4H7Z M7 21V4m-3 17h6' },
+  calendar: { hue: 209, label: 'sticker.calendar',
+    inlay: 'M4 6q0-2 2-2h12q2 0 2 2v3H4Z',
+    line: 'M6 4h12q2 0 2 2v12q0 2-2 2H6q-2 0-2-2V6q0-2 2-2Zm2-1v3m8-3v3M4 9h16m-12 4h1m3 0h1m3 0h1m-9 4h1m3 0h1' },
+  bulb: { hue: 45, label: 'sticker.idea',
+    inlay: 'M9 16c0-2-3-3-3-6a6 6 0 1 1 12 0c0 3-3 4-3 6Z',
+    line: 'M9 16c0-2-3-3-3-6a6 6 0 1 1 12 0c0 3-3 4-3 6Z M10 19h4m-3 2h2m-3-11 2 2 2-2M3 6 2 5m19 1 1-1' },
+  target: { hue: 357, label: 'sticker.target',
+    inlay: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z',
+    line: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14Zm0-2v4m0 10v4M3 12h4m10 0h4' },
+  coins: { hue: 39, label: 'sticker.money',
+    inlay: 'M8 5a5 2.7 0 1 0 0 5.4 5 2.7 0 0 0 0-5.4Z',
+    line: 'M8 5a5 2.7 0 1 0 0 5.4 5 2.7 0 0 0 0-5.4Z M3 8v7c0 1.5 2.2 2.7 5 2.7m-5-6c0 1.5 2.2 2.7 5 2.7m8-3a4 2.3 0 1 0 0 4.6 4 2.3 0 0 0 0-4.6ZM12 14v4a4 2.3 0 0 0 8 0v-4' },
+  truck: { hue: 198, label: 'sticker.delivery',
+    inlay: 'M7 6h9v10H7Z',
+    line: 'M8 16H7V6h9v10m-3 0h3m0-7h4l2 3v4h-1m-2-1a2 2 0 1 0 .01 0ZM11 15a2 2 0 1 0 .01 0ZM3 9h2m-3 3h3' },
+  mail: { hue: 22, label: 'sticker.mail',
+    inlay: 'M4 6h16l-8 7Z',
+    line: 'M5 5h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V7q0-2 2-2Zm-1 2 8 6 8-6M4 17l4-4m12 4-4-4' },
+  search: { hue: 176, label: 'sticker.research',
+    inlay: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z',
+    line: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Z M14.5 14.5 20 20M7 10a3 3 0 0 1 3-3' },
+  warning: { hue: 29, label: 'sticker.risk',
+    inlay: 'M11 4a1.2 1.2 0 0 1 2 0l8 13.5a1 1 0 0 1-1 1.5H4a1 1 0 0 1-1-1.5Z',
+    line: 'M11 4a1.2 1.2 0 0 1 2 0l8 13.5a1 1 0 0 1-1 1.5H4a1 1 0 0 1-1-1.5Z M12 9v4m0 3v.1' },
+  heart: { hue: 339, label: 'sticker.love',
+    inlay: 'M12 20C8 17 4 14 4 9a4.5 4.5 0 0 1 8-2 4.5 4.5 0 0 1 8 2c0 5-4 8-8 11Z',
+    line: 'M12 20C8 17 4 14 4 9a4.5 4.5 0 0 1 8-2 4.5 4.5 0 0 1 8 2c0 5-4 8-8 11Z M5 12h4l1.5-2 2.5 4 2-2h4' },
+  star: { hue: 44, label: 'sticker.star',
+    inlay: 'M12 3.8 14.7 9l5.8.8-4.2 4.1 1 5.7-5.3-2.7-5.3 2.7 1-5.7-4.2-4.1 5.8-.8Z',
+    line: 'M12 3.8 14.7 9l5.8.8-4.2 4.1 1 5.7-5.3-2.7-5.3 2.7 1-5.7-4.2-4.1 5.8-.8Z M12 10v4' },
+  check: { hue: 151, label: 'sticker.done',
+    inlay: 'M8 4h8l4 4v8l-4 4H8l-4-4V8Z',
+    line: 'M8 4h8l4 4v8l-4 4H8l-4-4V8Z M8 12l2.5 2.5L16 9' },
+  clock: { hue: 217, label: 'sticker.time',
+    inlay: 'M12 5v7l4 3a5 5 0 0 0-4-10Z',
+    line: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16Zm0 3v5l3 2M5 4l1-1m12 0 1 1' },
+  people: { hue: 264, label: 'sticker.people',
+    inlay: 'M3 19a6 6 0 0 1 12 0Zm6-14a2.8 2.8 0 1 0 0 5.6A2.8 2.8 0 0 0 9 5Z',
+    line: 'M3 19a6 6 0 0 1 12 0Zm6-14a2.8 2.8 0 1 0 0 5.6A2.8 2.8 0 0 0 9 5Z M16 6a2.5 2.5 0 0 1 0 5m1 3q4 1 4 5h-3' },
+  chart: { hue: 143, label: 'sticker.growth',
+    inlay: 'M5 18v-4l5-3 4 1 5-6v12Z',
+    line: 'M4 5v14h16m-14-6 4-3 4 1 5-6m-4 0h4v4' },
+  gear: { hue: 231, label: 'sticker.build',
+    inlay: 'M20 5c1 3 0 6-4 7l-6 6a2 2 0 1 1-3-3l6-6c0-3 2-5 5-5l-2.5 2.5 2 2Z',
+    line: 'M20 5c1 3 0 6-4 7l-6 6a2 2 0 1 1-3-3l6-6c0-3 2-5 5-5l-2.5 2.5 2 2Z M4 5l3 3m-3 0 3-3m9 10 3 3' },
+  trophy: { hue: 39, label: 'sticker.win',
+    inlay: 'M8 4h8v6a4 4 0 0 1-8 0Z',
+    line: 'M8 4h8v6a4 4 0 0 1-8 0Z M8 6H4q0 5 4 5m8-5h4q0 5-4 5m-4 3v4m-4 2h8m-6-2h4' },
+  pin: { hue: 12, label: 'sticker.place',
+    inlay: 'M12 3a6 6 0 0 0-6 6c0 4 6 9 6 9s6-5 6-9a6 6 0 0 0-6-6Z',
+    line: 'M12 3a6 6 0 0 0-6 6c0 4 6 9 6 9s6-5 6-9a6 6 0 0 0-6-6Z M12 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM6 19l-2 2h16l-2-2' },
+  coffee: { hue: 25, label: 'sticker.break',
+    inlay: 'M5 9h11v4a5.5 5.5 0 0 1-11 0Z',
+    line: 'M5 9h11v4a5.5 5.5 0 0 1-11 0Z M16 10h2a2.5 2.5 0 0 1 0 5h-2M4 21h15M9 6c1-1-1-2 0-3m4 3c1-1-1-2 0-3' },
+  bug: { hue: 132, label: 'sticker.bug',
+    inlay: 'M12 8a5 5 0 0 0-5 5v1a5 5 0 0 0 10 0v-1a5 5 0 0 0-5-5Z',
+    line: 'M12 8a5 5 0 0 0-5 5v1a5 5 0 0 0 10 0v-1a5 5 0 0 0-5-5Z M10 8V6L8 4m6 4V6l2-2m-4 9v6M4 10l3 2m-3 3h3m-2 5 3-3m12-7-3 2m3 3h-3m2 5-3-3' },
+  gift: { hue: 328, label: 'sticker.gift',
+    inlay: 'M4 9h16v4H4Zm2 4h12v7H6Z',
+    line: 'M4 9h16v4H4Zm2 4h12v7H6Z M12 9v11m0-11c-2-4-5-5-5-2 0 1 2 2 5 2Zm0 0c2-4 5-5 5-2 0 1-2 2-5 2Z' },
+  megaphone: { hue: 15, label: 'sticker.launch',
+    inlay: 'M5 10h4l8-5v13l-8-4H5Z',
+    line: 'M5 10h4l8-5v13l-8-4H5Z M8 14l2 5h3l-2-4m-2-5v4m11-5 2-1m-2 6 2 1' },
+  sandal: { hue: 36, label: 'sticker.hermes',
+    inlay: 'M19 4c-4 0-8 2-9 6l-4 5 5 3c4 0 8-3 9-6l-4 1 4-4-4 1Z',
+    line: 'M19 4c-4 0-8 2-9 6l-4 5 5 3c4 0 8-3 9-6l-4 1 4-4-4 1Z M10 10l3 2m-8 8 8-1m-9-6 2-1' },
+  chat: { hue: 202, label: 'sticker.talk',
+    inlay: 'M5 5h10q2 0 2 2v6q0 2-2 2h-5l-4 3v-3H5q-2 0-2-2V7q0-2 2-2Z',
+    line: 'M5 5h10q2 0 2 2v6q0 2-2 2h-5l-4 3v-3H5q-2 0-2-2V7q0-2 2-2Z M20 9q1 0 1 2v6h-3v3l-4-3m-7-7h1m2 0h1m2 0h1' },
+  plane: { hue: 205, label: 'sticker.travel',
+    inlay: 'M12 3q1.5 0 1.5 2v5l7 5v2l-7-2v3l2 2v1L12 20l-3.5 1v-1l2-2v-3l-7 2v-2l7-5V5q0-2 1.5-2Z',
+    line: 'M12 3q1.5 0 1.5 2v5l7 5v2l-7-2v3l2 2v1L12 20l-3.5 1v-1l2-2v-3l-7 2v-2l7-5V5q0-2 1.5-2Z' },
+  camera: { hue: 275, label: 'sticker.media',
+    inlay: 'M13 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',
+    line: 'M13 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z M5 7h3l2-2h6l2 2h2q1 0 1 2v8q0 2-2 2H5q-2 0-2-2V9q0-2 2-2Zm1 3h1' },
+  book: { hue: 25, label: 'sticker.docs',
+    inlay: 'M4 5c3-1 6 0 8 2v13c-2-2-5-3-8-2Z',
+    line: 'M4 5c3-1 6 0 8 2 2-2 5-3 8-2v13c-3-1-6 0-8 2-2-2-5-3-8-2Zm8 2v13m-5-11h2m-2 4h2m6-4h2m-2 4h2' },
+  cart: { hue: 153, label: 'sticker.sales',
+    inlay: 'M5 8h15l-2 7H7Z',
+    line: 'M3 5h2l2 10h11l2-7H6m2 9h10m-8 3v.1m7-.1v.1m-6-9h4m-2-2v4' },
+  shield: { hue: 219, label: 'sticker.safety',
+    inlay: 'M12 4 5 7v5c0 4 3 6 7 8Z',
+    line: 'M12 4 5 7v5c0 4 3 6 7 8 4-2 7-4 7-8V7Zm-3 8 2 2 4-4' },
+  key: { hue: 43, label: 'sticker.access',
+    inlay: 'M9 4a5 5 0 1 0 4 8l6 6 1-2-2-2 1-1-4-4A5 5 0 0 0 9 4Z',
+    line: 'M9 4a5 5 0 1 0 4 8l6 6 1-2-2-2 1-1-4-4A5 5 0 0 0 9 4Z M9 7a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3Z' },
+  spark: { hue: 285, label: 'sticker.spark',
+    inlay: 'M10 4q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7Z',
+    line: 'M10 4q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7Z M18 15q.5 3 3 3.5-2.5.5-3 3.5-.5-3-3-3.5 2.5-.5 3-3.5Zm0-11v4m-2-2h4' }
 }
 const STICKER_NAMES = Object.keys(STICKERS)
 
-function Sticker({ name, size = 56, tilt = 0 }) {
-  const sticker = STICKERS[name] || STICKERS.spark
-  const fill = `hsl(${sticker.hue} 82% 66%)`
+function Sticker({ name, size, decorative = false }) {
+  const sticker = STICKERS[name]
+  if (!sticker) return null
 
   return jsxs('svg', {
-    'aria-label': tr(sticker.label),
-    className: 'brw-sticker',
-    role: 'img',
-    style: { height: size, transform: tilt ? `rotate(${tilt}deg)` : undefined, width: size },
-    viewBox: '0 0 64 64',
+    'aria-hidden': decorative || undefined,
+    'aria-label': decorative ? undefined : tr(sticker.label),
+    className: 'brw-sticker', role: decorative ? undefined : 'img',
+    width: size, height: size, viewBox: '0 0 32 32',
     children: [
-      jsx('circle', { className: 'brw-stamp', cx: 32, cy: 32, r: 30.5 }),
-      jsx('circle', { className: 'brw-stamp-ring', cx: 32, cy: 32, r: 27 }),
-      jsx('g', {
-        transform: 'translate(1.6 1.8)',
-        children: sticker.fill.map((d, index) => jsx('path', { d, fill, stroke: 'none' }, `f${index}`))
-      }),
-      jsx('g', {
-        fill: 'none',
-        stroke: INK,
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round',
-        strokeWidth: 2.4,
-        children: sticker.ink.map((d, index) => jsx('path', { d }, `i${index}`))
-      })
+      jsx('path', { d: 'M9 2h13l8 8v13a7 7 0 0 1-7 7H9a7 7 0 0 1-7-7V9a7 7 0 0 1 7-7Z',
+        fill: `hsl(${sticker.hue} 67% 84%)`, stroke: `hsl(${sticker.hue} 40% 43% / .72)` }),
+      jsx('path', { d: 'M22 2v5a3 3 0 0 0 3 3h5Z', fill: 'hsl(0 0% 100% / .55)' }),
+      jsxs('g', { transform: 'translate(4 4)', children: [
+        jsx('path', { d: sticker.inlay, fill: `hsl(${sticker.hue} 76% 57% / .55)` }),
+        jsx('path', { d: sticker.line, fill: 'none', stroke: INK, strokeWidth: 1.65, strokeLinecap: 'round', strokeLinejoin: 'round' })
+      ] })
     ]
   })
 }
@@ -3519,9 +3424,7 @@ const CSS = `
 .brw-ink path { pointer-events: stroke; cursor: grab; }
 .brw-ink.brw-selected path:last-child { filter: drop-shadow(0 0 3px hsl(${HERMES_HUE} 90% 55%)); }
 .brw-ink.brw-selected > div > .brw-free { outline: none; }
-.brw-sticker { display: block; overflow: visible; filter: drop-shadow(0 4px 6px hsl(30 30% 20% / .22)); }
-.brw-stamp { fill: hsl(42 55% 97%); stroke: hsl(30 25% 30% / .22); stroke-width: 1; }
-.brw-stamp-ring { fill: none; stroke: hsl(30 25% 30% / .28); stroke-width: 1; stroke-dasharray: 1.5 3; }
+.brw-sticker { display: block; flex-shrink: 0; filter: drop-shadow(0 1px 2px hsl(220 35% 12% / .25)); }
 .brw-result { position: absolute; inset: 0; border-radius: 14px; padding: 14px 16px 12px; background: hsl(40 50% 99%); color: ${INK}; border: 1px solid hsl(${HERMES_HUE} 60% 50% / .35); box-shadow: 0 16px 34px -20px hsl(30 40% 20% / .6); display: flex; flex-direction: column; gap: 6px; cursor: grab; overflow: hidden; }
 .brw-result-head { display: flex; align-items: flex-start; gap: 8px; }
 .brw-result-head b { flex: 1; font: 400 calc(18px * min(var(--brw-k, 1), 1.35))/1.15 ${DISPLAY}; }
@@ -3613,9 +3516,18 @@ const CSS = `
 .brw-model-pick select:focus-visible { outline: 2px solid hsl(${HERMES_HUE} 85% 48%); outline-offset: 1px; }
 .brw-model-pick small, .brw-model-note { display: block; color: var(--ui-text-tertiary); font: 11.5px/1.4 var(--font-sans, system-ui); }
 .brw-model-note { padding: 2px 8px 6px; }
-.brw-stickers { display: grid; grid-template-columns: repeat(6, 40px); gap: 4px; padding: 4px; }
-.brw-stickers button { width: 40px; height: 40px; padding: 2px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; }
-.brw-stickers button:hover { background: color-mix(in srgb, var(--ui-text-primary) 7%, transparent); }
+.bw-appearance { max-height: min(61vh, 430px); padding: 8px 14px 14px; overflow-y: auto; }
+.bw-appearance-group + .bw-appearance-group { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ui-stroke-tertiary); }
+.bw-appearance-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+.bw-appearance-heading strong { color: var(--ui-text-secondary); font-size: 12px; font-weight: 650; }
+.bw-appearance-heading button { padding: 4px 6px; border: 0; border-radius: 5px; background: transparent; color: var(--ui-text-secondary); font: inherit; font-size: 11px; cursor: pointer; }
+.bw-appearance-heading button:disabled { opacity: .58; cursor: default; }
+.bw-appearance-heading button:hover:enabled { color: var(--ui-text-primary); background: var(--ui-control-hover-background); }
+.bw-appearance-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(45px, 1fr)); gap: 5px; }
+.bw-appearance-grid button { display: grid; place-items: center; min-width: 0; height: 40px; padding: 2px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--ui-text-primary); cursor: pointer; }
+.bw-appearance-grid button:hover { background: var(--ui-control-hover-background); }
+.bw-appearance-grid button[aria-pressed="true"] { border-color: var(--bw-accent-text); background: color-mix(in srgb, var(--bw-accent) 15%, var(--ui-surface-background)); }
+.bw-appearance-paper { width: 25px; height: 17px; box-sizing: border-box; border: 1px solid; border-radius: 5px; box-shadow: inset 0 1px hsl(0 0% 100% / .55); }
 .brw-toast { position: absolute; z-index: 9; left: 16px; bottom: 18px; max-width: 360px; padding: 9px 12px; border-radius: 12px; background: var(--ui-text-primary); color: var(--ui-surface-background); font: 12.5px/1.4 var(--font-sans, system-ui); display: flex; gap: 10px; align-items: center; }
 .brw-toast button { border: 0; background: transparent; color: inherit; font: 600 12px var(--font-sans, system-ui); cursor: pointer; text-decoration: underline; }
 .brw-marquee { position: absolute; z-index: 25; border: 1px solid hsl(${HERMES_HUE} 85% 50%); background: hsl(${HERMES_HUE} 90% 60% / .1); border-radius: 4px; pointer-events: none; }
@@ -4282,6 +4194,42 @@ async function openMindSource(board, value) {
   }
   if (isCurrentBoardContext(board, owner) && !(await pluginOs.openExternal(uri))) throw new Error(tr('mind.sourceUnavailable'))
   return null
+}
+
+function CardAppearance({ node, onPatch }) {
+  const t = usePluginI18n('branchwork')
+
+  return jsxs('div', { className: 'bw-appearance', children: [
+    jsxs('section', { className: 'bw-appearance-group', 'aria-label': t('appearance.fill'), children: [
+      jsxs('header', { className: 'bw-appearance-heading', children: [
+        jsx('strong', { children: t('appearance.fill') }),
+        jsx('button', { type: 'button', disabled: !node.tone, onClick: () => onPatch({ tone: '' }), children: t('appearance.noFill') })
+      ] }),
+      jsx('div', { className: 'bw-appearance-grid', children: TONE_ORDER.map(tone => {
+        const { labelKey, paper, edge } = TONES[tone]
+        const label = t(labelKey)
+        const pressed = node.tone === tone
+        return jsx('button', { type: 'button', title: label, 'aria-label': label, 'aria-pressed': pressed,
+          onClick: () => onPatch({ tone: pressed ? '' : tone }),
+          children: jsx('span', { className: 'bw-appearance-paper', style: { backgroundColor: paper, borderColor: edge } })
+        }, tone)
+      }) })
+    ] }),
+    jsxs('section', { className: 'bw-appearance-group', 'aria-label': t('appearance.icon'), children: [
+      jsxs('header', { className: 'bw-appearance-heading', children: [
+        jsx('strong', { children: t('appearance.icon') }),
+        jsx('button', { type: 'button', disabled: !node.sticker, onClick: () => onPatch({ sticker: '' }), children: t('appearance.noIcon') })
+      ] }),
+      jsx('div', { className: 'bw-appearance-grid', children: STICKER_NAMES.map(name => {
+        const label = t(STICKERS[name].label)
+        const pressed = node.sticker === name
+        return jsx('button', { type: 'button', title: label, 'aria-label': label, 'aria-pressed': pressed,
+          onClick: () => onPatch({ sticker: pressed ? '' : name }),
+          children: jsx(Sticker, { name, size: 33, decorative: true })
+        }, name)
+      }) })
+    ] })
+  ] })
 }
 
 function MindCardInspector({ board, node, onPatch, onOpen, onRelate, onFollow, onEditRelation, onRemoveRelation }) {
@@ -4998,16 +4946,7 @@ function MindMap({ board, onAsk, imageSignal }) {
         form === 'relation' && relation ? jsx(MindRelationEditor, { map, relation, onSave: saveRelation, onFollow: followRelation, onRemove: () => removeRelation(relation) }, relationEditing) : null,
         form === 'route' ? jsx(MindRoutePanel, { map, route, selected, onChoose: chooseRoute, onFocus: routeFocus, onDone: routeDone,
           onAsk: node => { routeFocus(node.id); onAsk(t('mind.routePrompt', node.title), node.id) }, onDraft: board.chat?.id ? routeDraft : undefined }) : null,
-        form === 'style' ? jsxs('div', { children: [
-          jsx('div', { className: 'brw-mind-edit-colors', children: TONE_ORDER.map(tone => jsx('button', {
-            type: 'button', 'aria-label': t(TONES[tone].labelKey), className: `brw-swatch${selected.tone === tone ? ' brw-swatch-on' : ''}`,
-            style: { background: TONES[tone].paper }, onClick: () => styleBranches({ tone: selected.tone === tone ? '' : tone })
-          }, tone)) }),
-          jsx('div', { className: 'brw-stickers', children: STICKER_NAMES.map(name => jsx('button', {
-            type: 'button', title: t(STICKERS[name].label), 'aria-label': t(STICKERS[name].label), children: jsx(Sticker, { name, size: 36 }),
-            onClick: () => styleBranches({ sticker: selected.sticker === name ? '' : name })
-          }, name)) })
-        ] }) : null,
+        form === 'style' ? jsx(CardAppearance, { node: selected, onPatch: styleBranches }) : null,
         form && ['add', 'main', 'rename', 'note'].includes(form) ? jsxs('form', { className: 'brw-mind-form', onSubmit: submit, children: [
           jsx(form === 'note' ? 'textarea' : 'input', {
             'aria-label': t(form === 'note' ? 'mind.note' : 'mind.title'), autoFocus: true, maxLength: form === 'note' ? 600 : MIND_TITLE_LIMIT,
