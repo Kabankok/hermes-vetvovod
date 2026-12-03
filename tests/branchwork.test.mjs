@@ -12,7 +12,8 @@ function load() {
   }
   const context = { atom, URL, host: { state: { connectionId: atom('local'), profile: atom('work') } } }
   const script = source.replace(/^import .*$/gm, '').replace('export default {', 'globalThis.plugin = {') +
-    '\nglobalThis.maps = { addMindBranches, editMindGraph, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply, matchesLibrary, boardWaitFailure, submittedBoardReply, readMapFile };'
+    '\nglobalThis.maps = { addMindBranches, editMindGraph, legacyMaps, mapBoard, mindLayout, pinFreePositions, restoreBoard, removeMindBranches, boardChatBrief, boardChatReply, matchesLibrary, boardWaitFailure, submittedBoardReply, readMapFile };' +
+    '\nglobalThis.library = { deleteLibraryMap, useStorage: value => { storage = value; hydrate(value) }, index: () => $index.get() };'
   vm.runInNewContext(script, context)
   return context
 }
@@ -41,6 +42,40 @@ test('card contrast defaults on old maps and survives edits and file import', ()
   assert.equal(imported.map.nodes[0].contrast, 100)
   assert.equal(imported.map.nodes[0].tone, 'teal')
   assert.match(maps.boardChatBrief({ ...restored, mindMap: edited.map }, 'Review', 'root', []), /"contrast":100/)
+})
+
+test('a failed library index update leaves the map and its draft intact', () => {
+  const { maps, library } = load()
+  const owner = 'local|work'
+  const scope = { owner, id: 'test-project', name: 'Test' }
+  const active = { ...maps.mapBoard('Active'), id: 'active', scope }
+  const target = { ...maps.mapBoard('Delete me'), id: 'target', scope }
+  const index = { activeId: active.id, boards: [active, target] }
+  const data = new Map([
+    ['boards-v1', index], ['board:active', active], ['board:target', target], ['chat-draft:target', 'Test draft']
+  ])
+  let fail = true
+  library.useStorage({
+    get: (key, fallback) => data.get(key) ?? fallback,
+    set: (key, value) => {
+      if (fail && key === 'boards-v1') throw new Error('test storage failure')
+      data.set(key, value)
+    },
+    remove: key => data.delete(key)
+  })
+
+  assert.equal(library.deleteLibraryMap('target', 'different|work'), false)
+  assert.throws(() => library.deleteLibraryMap('target', owner), /test storage failure/)
+  assert.equal(data.get('boards-v1'), index)
+  assert.equal(library.index().boards.length, 2)
+  assert.equal(data.get('board:target'), target)
+  assert.equal(data.get('chat-draft:target'), 'Test draft')
+
+  fail = false
+  assert.equal(library.deleteLibraryMap('target', owner), true)
+  assert.equal(library.index().activeId, 'active')
+  assert.equal(data.has('board:target'), false)
+  assert.equal(data.has('chat-draft:target'), false)
 })
 
 test('legacy library returns only allowed mind maps and keeps the original data intact', () => {

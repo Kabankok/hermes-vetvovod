@@ -14,6 +14,7 @@ const INDEX_KEY = 'boards-v1'
 const MODELS_KEY = 'models'
 const MODEL_ROLES = { agent: 'Agent', planning: 'Planning' }
 const boardKey = id => `board:${id}`
+const boardDraftKey = id => `chat-draft:${id}`
 const MAX_UNDO = 60
 const BOARD_IDLE_TIMEOUT_MS = 5 * 60_000
 const BOARD_RUN_TIMEOUT_MS = 15 * 60_000
@@ -53,6 +54,15 @@ const MIND_TITLE_LIMIT = 100
 // ---------------------------------------------------------------------------
 const MESSAGES = {
   en: {
+    'library.rename': 'Rename',
+    'library.open': 'Open file',
+    'library.active': 'Open',
+    'library.delete': 'Delete map',
+    'library.deleteNamed': name => `Delete map “${name}”`,
+    'library.deleteMessage': name => `The map “${name}” and its map chat history will be deleted.`,
+    'library.cancel': 'Cancel',
+    'library.deleted': 'Map deleted',
+    'library.deleteFailed': 'The map is no longer available for deletion.',
     "mindImage.upload": "Insert image",
     "mindImage.generate": "Generate image",
     "mindImage.remove": "Detach image",
@@ -648,6 +658,15 @@ const MESSAGES = {
     "branchwork.route": "Work plan",
   },
   zh: {
+    'library.rename': '重命名',
+    'library.open': '打开文件',
+    'library.active': '已打开',
+    'library.delete': '删除导图',
+    'library.deleteNamed': name => `删除导图“${name}”`,
+    'library.deleteMessage': name => `将删除导图“${name}”及其对话记录。`,
+    'library.cancel': '取消',
+    'library.deleted': '导图已删除',
+    'library.deleteFailed': '此导图无法删除。',
     "mindImage.upload": "Insert image",
     "mindImage.generate": "Generate image",
     "mindImage.remove": "Detach image",
@@ -924,6 +943,15 @@ const MESSAGES = {
     'top.aChat': '一个会话',
   },
   ru: {
+    'library.rename': 'Переименовать',
+    'library.open': 'Открыть файл',
+    'library.active': 'Открыта',
+    'library.delete': 'Удалить карту',
+    'library.deleteNamed': name => `Удалить карту «${name}»`,
+    'library.deleteMessage': name => `Карта «${name}» будет удалена вместе с историей её встроенного чата.`,
+    'library.cancel': 'Отмена',
+    'library.deleted': 'Карта удалена',
+    'library.deleteFailed': 'Эту карту уже нельзя удалить.',
     "mindImage.upload": "Вставить изображение",
     "mindImage.generate": "Создать изображение",
     "mindImage.remove": "Убрать изображение",
@@ -3148,6 +3176,64 @@ function openBoardFromLibrary(meta) {
   return true
 }
 
+function deleteLibraryMap(id, owner) {
+  const index = $index.get()
+  const meta = index.boards.find(row => row.id === id)
+  if (!storage || !meta || owner !== backendKey() || (meta.scope && meta.scope.owner !== owner)) return false
+
+  const current = $board.get()
+  const active = current.id === id
+  const saved = active ? current : storage.get(boardKey(id), null)
+  if (saved?.scope && saved.scope.owner !== owner) return false
+
+  const boards = index.boards.filter(row => row.id !== id)
+  let next = current
+  if (active) {
+    const state = $projectScope.get()
+    const sameProject = visibleBoardRows(boards, { owner, selected: current.scope?.id || ALL_PROJECTS })
+    const available = new Set([...sameProject, ...visibleBoardRows(boards, state)])
+    next = null
+    for (const candidate of available) {
+      const restored = restoreBoard(storage.get(boardKey(candidate.id), null), candidate.id)
+      if (restored && (!restored.scope || restored.scope.owner === owner)) {
+        next = restored
+        break
+      }
+    }
+    if (!next) {
+      const scope = projectForNewBoard()
+      next = { ...mapBoard(), ...(scope ? { scope } : {}) }
+      storage.set(boardKey(next.id), next)
+      boards.push(boardMeta(next))
+    }
+  }
+
+  // Persist the new index before removing payloads. An interrupted cleanup can
+  // leave unused data, but cannot leave a listed map whose data was removed.
+  const updated = { activeId: next.id, boards }
+  storage.set(INDEX_KEY, updated)
+  if (active) {
+    clearTimeout(writeTimer)
+    writeTimer = null
+    const sidebar = $projectScope.get().selected
+    $boardLibrarySelection.set(sidebar !== ALL_PROJECTS && next.scope?.id !== sidebar
+      ? { boardId: next.id, owner, raw: sidebarProjectId() } : null)
+    $selection.set([])
+    $editing.set(null)
+    undoStack = []
+    redoStack = []
+    $board.set(next)
+  }
+  $index.set(updated)
+  try {
+    storage.remove(boardKey(id))
+    storage.remove(boardDraftKey(id))
+  } catch (failure) {
+    $toast.set({ kind: 'error', text: tr('error.save', errorText(failure)) })
+  }
+  return true
+}
+
 function applyProjectScope(state, ownerChanged) {
   const board = $board.get()
   if (isBoardLibrarySelection(board)) return
@@ -3681,18 +3767,39 @@ const CSS = `
 .bw-header-actions { flex-shrink: 0; }
 .bw-icon-button { width: 30px; padding: 0; }
 .bw-gallery, .bw-project-menu { top: calc(100% + 5px); font-size: 12px; max-height: min(60vh, 480px); overflow: auto; }
-.bw-gallery { left: 12px; width: min(426px, calc(100% - 24px)); }
+.bw-gallery { left: 12px; width: min(452px, calc(100% - 24px)); box-sizing: border-box; display: flex; flex-direction: column; padding: 10px; overflow: hidden; }
 .bw-project-menu { right: 12px; max-width: calc(100% - 24px); }
 .bw-gallery p, .bw-project-menu p { margin: 5px 8px 9px; color: var(--ui-text-secondary); }
-.bw-library-actions { display: flex; border-bottom: 1px solid var(--bw-edge); margin-bottom: 4px; }
-.bw-library-actions button:first-child { color: var(--bw-accent-text); font-weight: 700; }
-.bw-gallery h3 { margin: 10px 8px 3px; font-size: 11px; font-weight: 650; color: var(--ui-text-secondary); }
-.bw-gallery button.bw-library-map { height: auto; min-height: 40px; padding: 6px 8px; }
-.bw-gallery button.bw-library-map[aria-current="true"] { background: var(--bw-soft); }
+.bw-library-search { position: relative; flex-shrink: 0; }
+.bw-library-search > svg { position: absolute; top: 50%; left: 10px; transform: translateY(-50%); width: 15px; color: var(--ui-text-tertiary); pointer-events: none; }
+.bw-gallery .bw-library-search input { margin: 0; padding-left: 32px; border-radius: 8px; height: 34px; }
+.bw-library-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 8px 0 10px; border-bottom: 1px solid var(--bw-edge); }
+.bw-gallery .bw-library-actions button { min-width: 0; height: 49px; justify-content: center; flex-direction: column; gap: 3px; padding: 4px; text-align: center; font-size: 11px; line-height: 1.15; border: 1px solid var(--bw-edge); }
+.bw-library-actions button svg { width: 15px; height: 15px; flex-shrink: 0; }
+.bw-gallery .bw-library-actions button:first-child { color: var(--bw-accent-text); background: var(--bw-soft); font-weight: 700; }
+.bw-gallery button:disabled { opacity: .55; cursor: default; }
+.bw-library-entries { min-height: 0; overflow-y: auto; }
+.bw-gallery h3 { margin: 12px 6px 6px; font-size: 11px; font-weight: 650; color: var(--ui-text-secondary); }
+.bw-library-row { display: grid; grid-template-columns: minmax(0, 1fr) 37px; gap: 2px; min-width: 0; align-items: center; border: 1px solid transparent; border-radius: 9px; }
+.bw-library-row:hover, .bw-library-row:focus-within { border-color: var(--bw-edge); }
+.bw-library-row[data-current="true"] { background: var(--bw-soft); box-shadow: inset 2px 0 var(--bw-accent-text); }
+.bw-gallery button.bw-library-map { min-width: 0; height: auto; min-height: 46px; gap: 9px; padding: 7px 8px; text-align: left; }
+.bw-library-map > svg { flex: 0 0 15px; width: 15px; color: var(--ui-text-tertiary); }
 .bw-library-map > span { flex: 1; min-width: 0; }
 .bw-library-map strong, .bw-library-map small { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.bw-library-map small { margin-top: 3px; color: var(--ui-text-secondary); }
-.bw-library-map .bw-library-current { flex-shrink: 0; margin: 0; color: var(--bw-accent-text); }
+.bw-library-map small { margin-top: 3px; font-size: 11px; color: var(--ui-text-secondary); }
+.bw-library-map .bw-library-current { flex-shrink: 0; margin: 0; color: var(--bw-accent-text); white-space: normal; text-align: right; }
+.bw-gallery button.bw-library-delete { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; color: var(--ui-text-tertiary); }
+.bw-gallery button.bw-library-delete:hover, .bw-gallery button.bw-library-delete:focus-visible { color: var(--ui-danger, hsl(0 75% 65%)); background: color-mix(in srgb, currentColor 12%, transparent); }
+.bw-library-delete svg { width: 16px; height: 16px; }
+.bw-map-confirm { box-sizing: border-box; width: min(390px, calc(100vw - 32px)); padding: 19px; border: 1px solid var(--ui-stroke-secondary); border-radius: 14px; background: var(--ui-surface-background); color: var(--ui-text-primary); box-shadow: 0 22px 65px hsl(220 30% 5% / .48); }
+.bw-map-confirm::backdrop { background: hsl(220 30% 8% / .58); }
+.bw-map-confirm h2 { margin: 0; font-size: 17px; }
+.bw-map-confirm p { margin: 10px 0 16px; color: var(--ui-text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.bw-map-confirm .bw-confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.bw-map-confirm button { min-height: 34px; padding: 5px 11px; border: 1px solid var(--ui-stroke-secondary); border-radius: 7px; background: var(--ui-surface-secondary); color: var(--ui-text-primary); font: inherit; font-size: 12px; cursor: pointer; }
+.bw-map-confirm button:hover { background: var(--ui-control-hover-background); }
+.bw-map-confirm button.bw-confirm-delete { color: var(--ui-danger, hsl(0 75% 65%)); border-color: currentColor; }
 .bw-workspace { position: relative; display: flex; flex: 1; min-height: 0; }
 .bw-workspace > .brw-mind { flex: 1; min-width: 0; }
 .bw-app .brw-mind-scroll { --bw-grid: color-mix(in srgb, var(--ui-text-primary) 8%, transparent); margin-left: 148px; width: auto; background-color: var(--bw-surface); background-image: linear-gradient(var(--bw-grid) 1px, transparent 1px), linear-gradient(90deg, var(--bw-grid) 1px, transparent 1px); background-size: 32px 32px; background-position: -1px -1px; }
@@ -5524,7 +5631,7 @@ const LEGACY_MAPS_KEY = 'hermes.plugin.whiteboard.boards-v1'
 const LEGACY_MARKER = 'legacy-imports-v1'
 
 function boardDraft(id, value) {
-  const key = `chat-draft:${id}`
+  const key = boardDraftKey(id)
   try {
     if (value === undefined) {
       const saved = storage?.get(key, '')
@@ -5615,10 +5722,16 @@ function MapHeader({ board, chatOpen, onChat }) {
   const [discovered, setDiscovered] = useState([])
   const [importing, setImporting] = useState(false)
   const [error, setError] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState(null)
+  const [deleteError, setDeleteError] = useState('')
   const mapFile = useRef(null)
+  const deleteDialog = useRef(null)
   const close = useCallback(() => { setMenu(null); setError('') }, [])
-  useOutside(Boolean(menu), close)
-  useEffect(() => { close(); setRenaming(false) }, [board.id, projects.owner, close])
+  useOutside(Boolean(menu) && !deleteTarget, close)
+  useEffect(() => { close(); setRenaming(false); setDeleteTarget(null) }, [board.id, projects.owner, close])
+  useEffect(() => {
+    if (deleteTarget && deleteDialog.current && !deleteDialog.current.open) deleteDialog.current.showModal()
+  }, [deleteTarget])
   useEffect(() => {
     if (menu !== 'project') return undefined
     const owner = projects.owner
@@ -5633,6 +5746,22 @@ function MapHeader({ board, chatOpen, onChat }) {
   }, [menu, projects.owner])
   const open = name => { if (name === 'library' && menu !== 'library') setSearch(''); setError(''); setMenu(previous => previous === name ? null : name) }
   const choose = meta => { close(); openBoardFromLibrary(meta) }
+  const prepareDelete = meta => {
+    setDeleteError('')
+    setDeleteTarget({ id: meta.id, name: meta.mapTitle || meta.name, owner: backendKey() })
+  }
+  const confirmDelete = () => {
+    try {
+      if (!deleteTarget || !deleteLibraryMap(deleteTarget.id, deleteTarget.owner)) {
+        setDeleteError(t('library.deleteFailed'))
+        return
+      }
+      deleteDialog.current?.close()
+      $toast.set({ kind: 'success', text: t('library.deleted') })
+    } catch (failure) {
+      setDeleteError(t('error.save', errorText(failure)))
+    }
+  }
   const legacy = useMemo(() => {
     if (menu !== 'library') return []
     const imported = storage?.get(LEGACY_MARKER, {}) || {}
@@ -5674,9 +5803,12 @@ function MapHeader({ board, chatOpen, onChat }) {
   }
   const toggle = (id, label, active = false) => jsx('button', { 'data-menu-trigger': true, type: 'button', className: 'bw-header-button', 'aria-expanded': active, onClick: () => open(id), children: label })
   const button = (label, action, extra = {}) => jsx('button', { type: 'button', onClick: action, ...extra, children: label })
+  const libraryAction = (icon, label, fullLabel, action, disabled = false) =>
+    button([jsx(BranchIcon, { name: icon }, 'icon'), jsx('span', { children: t(label) }, 'label')], action,
+      { disabled, title: t(fullLabel), 'aria-label': t(fullLabel) })
   const title = board.mindMap.nodes[0].title || board.name
   const availableProjects = new Map([projectFromId(projects.owner, NO_PROJECT), ...projects.projects, ...discovered].map(scope => [scope.id, scope]))
-  return jsxs('header', { className: 'bw-header', onKeyDown: event => { if (event.key === 'Escape' && menu) close() }, children: [
+  return jsxs('header', { className: 'bw-header', onKeyDown: event => { if (event.key === 'Escape' && menu && !deleteTarget) close() }, children: [
     jsxs('div', { className: 'bw-identity', children: [
       jsx('span', { className: 'bw-mark', 'aria-hidden': true, children: jsx(BranchIcon, { name: 'brand' }) }),
       jsxs('button', { 'data-menu-trigger': true, type: 'button', className: 'bw-header-button bw-map-library-trigger', 'aria-expanded': menu === 'library', onClick: () => open('library'), children: [t('branchwork.library'), jsx(BranchIcon, { name: 'chevron' })] })
@@ -5697,26 +5829,51 @@ function MapHeader({ board, chatOpen, onChat }) {
       button(t('branchwork.chat'), onChat, { className: 'bw-header-button bw-chat-toggle', 'aria-pressed': chatOpen })
     ] }),
     menu === 'library' ? jsxs('section', { className: 'brw-menu bw-gallery', 'aria-label': t('branchwork.library'), children: [
-      jsx('input', { type: 'search', autoFocus: true, className: 'brw-chat-search', 'aria-label': t('strings.boardSearch'), placeholder: t('strings.boardSearch'), value: search, onChange: event => setSearch(event.target.value) }),
+      jsxs('div', { className: 'bw-library-search', children: [
+        jsx(BranchIcon, { name: 'search' }),
+        jsx('input', { type: 'search', autoFocus: true, className: 'brw-chat-search', 'aria-label': t('strings.boardSearch'), placeholder: t('strings.boardSearch'), value: search, onChange: event => setSearch(event.target.value) })
+      ] }),
       jsxs('div', { className: 'bw-library-actions', children: [
-        button(t('branchwork.new'), () => { close(); createBoard() }),
-        button(t('branchwork.renameMap'), () => { close(); setRenaming(true) }),
-        button(t('branchwork.openFile'), () => mapFile.current?.click(), { disabled: importing }),
+        libraryAction('add', 'branchwork.new', 'branchwork.new', () => { close(); createBoard() }),
+        libraryAction('rename', 'library.rename', 'branchwork.renameMap', () => { close(); setRenaming(true) }),
+        libraryAction('file', 'library.open', 'branchwork.openFile', () => mapFile.current?.click(), importing),
         jsx('input', { type: 'file', accept: '.json,application/json', hidden: true, ref: mapFile, onChange: event => void openFile(event) })
       ] }),
-      savedMaps.length ? jsx('h3', { children: t('branchwork.savedMaps') }) : null,
-      ...savedMaps.map(meta => jsxs('button', { type: 'button', className: 'bw-library-map', 'aria-current': meta.id === board.id ? 'true' : undefined, onClick: () => choose(meta), children: [
-        jsxs('span', { children: [jsx('strong', { children: meta.mapTitle || meta.name }), jsx('small', { children: [meta.mapTitle && meta.name !== meta.mapTitle ? meta.name : '', meta.scope?.name, meta.chatTitle].filter(Boolean).join(' · ') })] }),
-        meta.id === board.id ? jsx('small', { className: 'bw-library-current', children: t('branchwork.currentMap') }) : null
-      ] }, meta.id)),
-      candidates.length ? jsx('h3', { children: t('branchwork.olderMaps') }) : null,
-      ...candidates.map(entry => jsxs('button', { type: 'button', disabled: importing, className: 'bw-library-map', onClick: () => void copy(entry), children: [
-        jsxs('span', { children: [jsx('strong', { children: entry.map.nodes[0].title }), jsx('small', { children: [entry.name !== entry.map.nodes[0].title ? entry.name : '', entry.scope?.name, entry.chat?.title].filter(Boolean).join(' · ') })] }),
-        jsx('small', { className: 'bw-library-current', children: t('branchwork.copyMap') })
-      ] }, `legacy-${entry.id}`)),
-      !savedMaps.length && !candidates.length ? jsx('p', { children: t('strings.boardNoResults') }) : null,
-      importing ? jsx('p', { role: 'status', children: t('branchwork.copying') }) : null,
-      error ? jsx('p', { role: 'alert', children: error }) : null
+      jsxs('div', { className: 'bw-library-entries', children: [
+        savedMaps.length ? jsx('h3', { children: t('branchwork.savedMaps') }) : null,
+        ...savedMaps.map(meta => {
+          const current = meta.id === board.id
+          const name = meta.mapTitle || meta.name
+          const details = [meta.mapTitle && meta.name !== meta.mapTitle ? meta.name : '', meta.scope?.name, meta.chatTitle].filter(Boolean).join(' · ')
+          return jsxs('div', { className: 'bw-library-row', 'data-current': current, children: [
+            jsxs('button', { type: 'button', className: 'bw-library-map', title: name, 'aria-current': current ? 'true' : undefined, onClick: () => choose(meta), children: [
+              jsx(BranchIcon, { name: 'main' }),
+              jsxs('span', { children: [jsx('strong', { children: name }), details ? jsx('small', { children: details }) : null] }),
+              current ? jsx('small', { className: 'bw-library-current', children: t('library.active') }) : null
+            ] }),
+            button(jsx(BranchIcon, { name: 'delete' }), () => prepareDelete(meta),
+              { className: 'bw-library-delete', disabled: importing, title: t('library.delete'), 'aria-label': t('library.deleteNamed', name) })
+          ] }, meta.id)
+        }),
+        candidates.length ? jsx('h3', { children: t('branchwork.olderMaps') }) : null,
+        ...candidates.map(entry => jsxs('button', { type: 'button', disabled: importing, className: 'bw-library-map', onClick: () => void copy(entry), children: [
+          jsx(BranchIcon, { name: 'copy' }),
+          jsxs('span', { children: [jsx('strong', { children: entry.map.nodes[0].title }), jsx('small', { children: [entry.name !== entry.map.nodes[0].title ? entry.name : '', entry.scope?.name, entry.chat?.title].filter(Boolean).join(' · ') })] }),
+          jsx('small', { className: 'bw-library-current', children: t('branchwork.copyMap') })
+        ] }, `legacy-${entry.id}`)),
+        !savedMaps.length && !candidates.length ? jsx('p', { children: t('strings.boardNoResults') }) : null,
+        importing ? jsx('p', { role: 'status', children: t('branchwork.copying') }) : null,
+        error ? jsx('p', { role: 'alert', children: error }) : null
+      ] })
+    ] }) : null,
+    deleteTarget ? jsxs('dialog', { className: 'bw-map-confirm', ref: deleteDialog, 'aria-label': t('library.delete'), onClose: () => setDeleteTarget(null), children: [
+      jsx('h2', { children: t('library.delete') }),
+      jsx('p', { children: t('library.deleteMessage', deleteTarget.name) }),
+      deleteError ? jsx('p', { role: 'alert', children: deleteError }) : null,
+      jsxs('div', { className: 'bw-confirm-actions', children: [
+        button(t('library.cancel'), () => deleteDialog.current?.close(), { autoFocus: true }),
+        button(t('library.delete'), confirmDelete, { className: 'bw-confirm-delete' })
+      ] })
     ] }) : null,
     menu === 'project' ? jsxs('div', { className: 'brw-menu bw-project-menu', children: [
       jsx('p', { children: t('branchwork.project') }),
@@ -5749,6 +5906,8 @@ function BranchIcon({ name }) {
     move: 'M12 3v18M3 12h18M9 6l3-3 3 3M6 9l-3 3 3 3m12-6 3 3-3 3m-9 3 3 3 3-3',
     links: 'M6 5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM8 7h6a4 4 0 0 1 4 4v4',
     rename: 'M4 6h16M8 6v3m8-3v3m-4-3v13m-3 0h6',
+    file: 'M6 4h8l4 4v12H6zM14 4v5h4M9 12h6m-6 4h6',
+    search: 'M10 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm4.5 10.5 5.5 5.5',
     chat: 'M4 5h16v11H9l-5 4zM8 10h8m-8 3h4',
     route: 'M5 5h3v3H5zM16 16h3v3h-3zM8 6h5a4 4 0 0 1 0 8h-2a3 3 0 0 0 0 6h2',
     copy: 'M8 8h11v11H8zM15 5H5v10',
