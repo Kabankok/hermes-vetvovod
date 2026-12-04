@@ -4,7 +4,7 @@
 
 Mind maps for Hermes Desktop with a branch-aware chat, sticky notes and a work plan.
 
-Created by **Vladimir Kabanov (Kaban)** · [GitHub profile](https://github.com/Kabankok)
+Created by **Vladimir Kabanov** · [GitHub profile](https://github.com/Kabankok)
 
 [Installation](#installation) · [Quick start](#quick-start) · [Working with maps](#working-with-maps) · [Data and privacy](#data-and-privacy)
 
