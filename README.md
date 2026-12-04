@@ -1,79 +1,75 @@
-# Ветвовод
+# Vetvovod
 
-**Интеллект-карты для Hermes Desktop с чатом, стикерами и маршрутом работы.**
+**English** · [Русский](README.ru.md)
 
-![Ветвящаяся схема из цветных бумажных карточек](docs/assets/hero.png)
+Mind maps for Hermes Desktop with a branch-aware chat, sticky notes and a work plan.
 
-Опишите идею в чате, и Гермес разложит её по карточкам. Свяжите шаги стрелками, добавьте источники и отметьте, что уже сделано. К карте можно вернуться позже и продолжить с выбранной ветки.
+[Installation](#installation) · [Quick start](#quick-start) · [Working with maps](#working-with-maps) · [Data and privacy](#data-and-privacy)
 
-[Установка](#установка) · [Быстрый старт](#быстрый-старт) · [Работа с картами](#работа-с-картами) · [English](#english)
+![A branching diagram made of colored paper cards](docs/assets/hero.png)
 
-[![Двухсторонняя интеллект-карта вымышленной обсерватории со связями и цветными стикерами](docs/assets/mind-map.png)](docs/assets/mind-map.png)
+[![A two-sided mind map with dependencies and sticky notes](docs/assets/mind-map.en.png)](docs/assets/mind-map.en.png)
 
-*На скриншотах вымышленный проект «Обсерватория „Полярис“» и демонстрационная переписка.*
+*Screenshots show the fictional Polaris Observatory project and a sample conversation.*
 
-## Что можно делать
+## Installation
 
-| Сценарий | Как это работает |
-| --- | --- |
-| Разложить идею | Добавляйте ветки с обеих сторон корня, выбирайте раскладку или расставляйте карточки вручную. |
-| Разобрать одну ветку | Включите фокус и спросите Гермеса о выбранной части карты. Режим **«Только обсудить»** подходит для вопросов и обратной связи. |
-| Собрать заметки и источники | Размещайте цветные стикеры, меняйте их размер и прикрепляйте к карточкам. Добавляйте ссылки, файлы проекта и квадратные обложки. |
-| Превратить карту в план | Подпишите связи и задайте зависимости. Маршрут показывает, какие шаги доступны и что ждёт результата. |
-| Вернуться к проекту | Откройте **«Список карт»** и найдите прежнюю карту по названию, проекту или чату. |
+Use **Hermes Desktop 0.23 or later**. Vetvovod follows the language selected in Hermes Desktop.
 
-[![Чат Гермеса справа от карты с отмеченной веткой в контексте](docs/assets/board-chat.png)](docs/assets/board-chat.png)
-
-## Быстрый старт
-
-1. Откройте **«Ветвовод → Список карт → Новая карта»**.
-2. В чате карты отправьте запрос. Например, `Построй карту съёмки ночного неба. Слева подготовка и команда, справа наблюдения и дневник. Добавь связи между шагами, которые идут по порядку.`
-3. Выберите ветку и нажмите **«Развить ветку»** или **«Найти пробелы»**. Для заметки выберите цвет в **«Стикерах»** и перетащите её на холст или карточку.
-
-Длительный запрос можно остановить. Его текст сохраняется в черновике. Предложенное Гермесом удаление применяется после подтверждения.
-
-## Установка
-
-Требуется **Hermes Desktop 0.23 или новее**.
-
-1. Откройте **«Возможности → Плагины → Установить из Git»**.
-2. Вставьте `https://github.com/Kabankok/hermes-vetvovod` и выберите профиль, в котором хотите подключить серверную часть.
-3. Подтвердите установку и откройте **«Ветвовод»** в боковом меню.
+1. Open **Capabilities → Plugins → Install from Git**.
+2. Paste `https://github.com/Kabankok/hermes-vetvovod` and select the Hermes profile that should use the backend.
+3. Confirm the installation and open **Vetvovod** from the sidebar.
 
 <details>
-<summary>Установить вручную</summary>
+<summary>Manual installation</summary>
 
-Загрузите этот репозиторий через **Code → Download ZIP** и найдите папку `HERMES_HOME` своей установки.
+Download the repository using **Code → Download ZIP** and locate your installation's `HERMES_HOME` directory.
 
-1. Скопируйте [`desktop/plugin.js`](desktop/plugin.js) в `$HERMES_HOME/desktop-plugins/branchwork/plugin.js`.
-2. В Hermes Desktop откройте **«Возможности → Плагины»** и включите **Vetvovod**, если он выключен. В боковом меню появится **«Ветвовод»**.
-3. Для предпросмотра файлов проекта и чтения выдержек из связанного чата установите серверную часть в `plugins/branchwork` текущего профиля. Скопируйте туда `plugin.yaml`, `__init__.py`, `project_context.py` и папку `dashboard/`. Затем в этом профиле выполните `hermes plugins enable branchwork`. Если Hermes предложит обновить шлюз, сделайте это после завершения активных задач.
+1. Copy [`desktop/plugin.js`](desktop/plugin.js) to `$HERMES_HOME/desktop-plugins/branchwork/plugin.js`.
+2. Open **Capabilities → Plugins** in Hermes Desktop and enable **Vetvovod** if needed.
+3. For project file previews and excerpts from linked chats, install the backend in `plugins/branchwork` under the profile's home. Copy `plugin.yaml`, `__init__.py`, `project_context.py` and `dashboard/` into that directory. Run `hermes plugins enable branchwork` in that profile. If Hermes asks to restart the gateway, let active jobs finish first.
 
 </details>
 
-Для генерации обложек нужен провайдер изображений, настроенный в Hermes. [Репозиторий Hermes Agent](https://github.com/NousResearch/hermes-agent)
+## Quick start
 
-## Работа с картами
+1. Open **Vetvovod → Map library → New map**.
+2. Add a branch with **+** on either side of the main card, or start with a request in the map chat.
+3. Select a branch and choose **Develop with Hermes** or **Find gaps**. Use **Discuss only** to talk through an idea and **Edit map** to let Hermes make changes. Proposed deletions require confirmation.
 
-- **По проектам.** Для добавленных в Hermes проектов карта следует за активным проектом профиля. Автоматически найденную папку можно выбрать вручную в верхней панели карты.
-- **Из файла.** Файл `.branchwork.json` открывается через **«Список карт → Открыть файл карты»** как новая карта в текущем проекте.
+Try this prompt in **Edit map** mode.
 
-## Данные и конфиденциальность
+> Build a mind map for a public observing night. Put preparation and the team on the left. Put observations and the field log on the right. Link the steps that need to happen in order.
 
-- Карты, история чата карты, черновики и обложки сохраняются в локальном хранилище Desktop. Плагин разделяет карты по профилям и проектам.
-- При отправке сообщения чат карты создаёт сеанс Hermes с отключёнными инструментами. Выбранная модель получает запрос и контекст карты. Серверная часть читает локальные данные проекта и может добавить до четырёх коротких выдержек из файлов источников, `AGENTS.md` и `README.md`, а также до шести сообщений из связанного чата того же проекта.
-- По команде пользователя плагин может открыть ссылку или документ проекта. Запрос на генерацию обложки передаётся настроенному в Hermes провайдеру изображений. Черновик для связанного чата отправляет сам пользователь.
-- Плагин использует хранилища проекта и чатов Hermes в режиме чтения. Он не запускает команды оболочки и собственные фоновые процессы, не читает хранилища учётных данных и не отправляет телеметрию.
+[![English map chat with the Observations branch selected](docs/assets/board-chat.en.png)](docs/assets/board-chat.en.png)
 
-## English
+## Working with maps
 
-Vetvovod is an open-source mind-map editor for Hermes Desktop. Add branches on either side of the main topic, place resizable sticky notes, attach sources, and follow dependencies as a work plan. The map chat can discuss a selected branch or edit its structure.
+### Build and organize
 
-Install from Git in Hermes Desktop. Maps, drafts and images stay in local Desktop storage. When you send a map chat message, the selected Hermes model receives the prompt and map context through a session with tools disabled. The optional profile backend reads brief excerpts from project documents and the linked chat in the same project. Image generation uses the configured Hermes provider. The plugin does not run shell commands or background processes, access credential stores, or send telemetry. The screenshots use a fictional observatory and a sample conversation.
+- Use **Layout** to switch between **Both sides**, **To the right** and **Free placement**. Use the collapse control beside a branch to show or hide its children.
+- Click a card to select it, double-click to rename it, or right-click for more actions. Open **Card settings** to edit the title, contents, type, outline, sources and connections. Choose a fill and a card icon in **Style**.
+- Pick a color under **Sticky notes** and place a note on a card or an empty spot. Use the handle to move it and the corner to resize it.
+- Under **Image**, upload an image or generate a square cover using the image provider configured in Hermes. Click the cover on the card to enlarge it.
 
-## Разработка
+### Connect the map to your work
 
-Укажите путь к `apps/desktop/src` исходников Hermes в переменной `HERMES_DESKTOP_SRC`. Затем запустите проверки.
+- A registered Hermes project becomes the active project for the map. To use a discovered workspace, pick it from the project menu in the map header. Use **Link chat** in the header to attach a conversation from that project. The map chat can use excerpts from that conversation when the backend is enabled.
+- In **Card settings**, attach a project file or web link, or add a connection to another card. Click a labeled connection on the map to edit its label or description.
+- Mark a card as a plan step and open **Work plan**. Use **Follow the plan** to see completed, ready and blocked steps. Ask Hermes to work through the next step from the route panel.
+- Use **Map library** to find maps by title, project or linked chat.
+- Open a `.branchwork.json` file with **Map library → Open map file**. Hermes imports it as a new map in the current project.
+
+## Data and privacy
+
+- Maps, map-chat history, drafts and images are stored locally by Hermes Desktop.
+- The map chat uses a Hermes session with tools disabled. The selected model receives your message and map context. With the optional profile backend, that can include up to four text excerpts from project sources or the project's `AGENTS.md` and `README.md`, and up to six messages from the linked chat in the same project.
+- Image generation uses the image provider configured in Hermes. A link or project file opens when you select it. You send drafts for a linked chat from that chat.
+- The plugin uses Hermes project and chat stores in read-only mode. It has no telemetry, shell commands, background processes of its own or direct access to credential stores.
+
+## Development
+
+Point `HERMES_DESKTOP_SRC` at `apps/desktop/src` in a Hermes checkout and run the checks.
 
 ```text
 node check.mjs
@@ -81,13 +77,10 @@ node --test tests/branchwork.test.mjs
 python -m unittest discover -s tests -p test_project_context.py
 ```
 
-## Лицензия
+## License
 
-[MIT](LICENSE). В проекте использован и переработан код [Adolanium/hermes-whiteboard](https://github.com/Adolanium/hermes-whiteboard).
+[MIT](LICENSE). Vetvovod is derived from [Adolanium/hermes-whiteboard](https://github.com/Adolanium/hermes-whiteboard).
 
-## От авторов «Ветвовода»
+## From the Vetvovod authors
 
-«Ветвовод» вырос из нашей работы с Hermes. В «Вайб Селлер Клубе» мы делимся тем, как применять Hermes и другие ИИ-инструменты для автоматизации магазинов на Ozon и Wildberries.
-
-- Практикумы по автоматизации магазина — [сайт Вайб Селлер Клуба](https://vladimir-kabanov.ru/).
-- Разборы задач селлеров и примеры автоматизации — [Вайб Селлер Клуб в Telegram](https://t.me/vibe_coding_ozon_wb).
+Vetvovod grew out of our work with Hermes. At Vibe Seller Club we share ways to use Hermes and other AI tools to automate tasks for shops on Ozon and Wildberries. [Club website](https://vladimir-kabanov.ru/) · [Telegram channel](https://t.me/vibe_coding_ozon_wb)
