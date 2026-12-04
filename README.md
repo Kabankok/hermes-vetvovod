@@ -4,6 +4,8 @@
 
 Mind maps for Hermes Desktop with a branch-aware chat, sticky notes and a work plan.
 
+Created by **Vladimir Kabanov (Kaban)** · [GitHub profile](https://github.com/Kabankok)
+
 [Installation](#installation) · [Quick start](#quick-start) · [Working with maps](#working-with-maps) · [Data and privacy](#data-and-privacy)
 
 ![A branching diagram made of colored paper cards](docs/assets/hero.png)
@@ -83,6 +85,8 @@ python -m unittest discover -s tests -p test_project_context.py
 
 [MIT](LICENSE). Vetvovod is derived from [Adolanium/hermes-whiteboard](https://github.com/Adolanium/hermes-whiteboard).
 
-## From the Vetvovod authors
+## Vibe Seller Club
 
-Vetvovod grew out of our work with Hermes. At Vibe Seller Club we share ways to use Hermes and other AI tools to automate tasks for shops on Ozon and Wildberries. [Club website](https://vladimir-kabanov.ru/) · [Telegram channel](https://t.me/vibe_coding_ozon_wb)
+Vibe Seller Club is our online school for Ozon and Wildberries sellers. We teach sellers how to use AI tools to automate everyday work in their stores.
+
+[School website](https://vladimir-kabanov.ru/) · [Vibe Seller Club on Telegram](https://t.me/vibe_coding_ozon_wb)
