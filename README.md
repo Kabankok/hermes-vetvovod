@@ -6,7 +6,7 @@ Mind maps for Hermes Desktop with a branch-aware chat, sticky notes and a work p
 
 [Installation](#installation) · [Quick start](#quick-start) · [Working with maps](#working-with-maps) · [Data and privacy](#data-and-privacy)
 
-![A branching diagram made of colored paper cards](docs/assets/hero.png)
+![Vetvovod cover illustration showing a launch mind map and chat in a charcoal and orange workspace](docs/assets/hero.png)
 
 [![A two-sided mind map with dependencies and sticky notes](docs/assets/mind-map.en.png)](docs/assets/mind-map.en.png)
 
